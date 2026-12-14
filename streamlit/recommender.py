@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import sys
 
 import numpy as np
@@ -41,3 +42,40 @@ def recommend_uv(model: dict, ratings: dict, n: int = 10) -> pd.DataFrame:
         'title': np.asarray(model['titles'])[top],
         'predicted_rating': np.clip(scores[top], 0.5, 5.0).round(2)
     })
+
+def closest_rated(model: dict, ratings: dict, movie_id) -> int:
+
+    # The rated film whose 50-number profile points the same way as the recommended film's (cosine similarity).
+    # Only films rated 3.5 or more count, unless none are, then all rated films do
+    positions = {int(m): i for i, m in enumerate(np.asarray(model['movie_ids']))}
+    rated = [int(m) for m in ratings if int(m) in positions]
+    liked = [m for m in rated if ratings[m] >= model['liked_rating']] or rated
+    Q = np.asarray(model['Q'])
+    target = Q[positions[int(movie_id)]]
+    others = Q[[positions[m] for m in liked]]
+    norms = np.linalg.norm(others, axis=1) * np.linalg.norm(target)
+    similarity = others @ target / np.where(norms == 0, 1, norms)
+    return liked[int(np.argmax(similarity))]
+
+def next_rating(current, star: int):
+
+    # Tapping a star gives that many stars; tapping it again takes off half; a third tap clears the rating
+    if current == star:
+        return star - 0.5
+    if current == star - 0.5:
+        return None
+    return float(star)
+
+def nice(title: str) -> tuple[str, str]:
+
+    # MovieLens titles as people write them: "Matrix, The (1999)" -> ("The Matrix", "1999"),
+    # without the alternative titles in brackets
+    m = re.match(r'^(.*?)\s*\((\d{4})\)\s*$', title)
+    if not m:
+        return title.strip(), ''
+    name, year = m.groups()
+    name = re.sub(r'\s*\([^)]*\)', '', name).strip()
+    article = re.match(r'^(.*), (The|A|An)$', name)
+    if article:
+        name = f'{article[2]} {article[1]}'
+    return name, year

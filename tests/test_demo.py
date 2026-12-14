@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from recommender import MIN_RATINGS, recommend_uv, search_movies
+from recommender import MIN_RATINGS, closest_rated, next_rating, nice, recommend_uv, search_movies
 from uv_model import UVDecomposition
 
 @pytest.fixture(scope='module')
@@ -57,3 +57,39 @@ def test_all_low_ratings_still_get_recommendations(demo_model):
 def test_numpy_movie_ids_are_accepted(demo_model):
   ratings = {np.int64(m): 4.0 for m in range(1, 6)}
   assert len(recommend_uv(demo_model, ratings)) == 10
+
+def _toy_model():
+  # Four films with two-number profiles: 1 and 3 point the same way, 2 and 4 the opposite way
+  Q = np.array([[1.0, 0.1], [-1.0, 0.0], [0.9, 0.2], [-0.8, 0.1]])
+  return {'Q': Q, 'movie_ids': np.array([1, 2, 3, 4]), 'liked_rating': 3.5}
+
+def test_closest_rated_picks_the_film_with_the_nearest_profile():
+  assert closest_rated(_toy_model(), {1: 4.0, 2: 4.0}, 3) == 1
+  assert closest_rated(_toy_model(), {1: 4.0, 2: 4.0}, 4) == 2
+
+def test_closest_rated_ignores_disliked_films():
+  assert closest_rated(_toy_model(), {1: 1.0, 2: 4.0}, 3) == 2
+
+def test_closest_rated_falls_back_to_all_films_when_none_are_liked():
+  assert closest_rated(_toy_model(), {1: 1.0, 2: 2.0}, 3) == 1
+
+def test_closest_rated_is_always_a_rated_film(demo_model):
+  ratings = {1: 4.0, 2: 3.0, 3: 5.0, 4: 2.0, 5: 4.5}
+  for movie_id in recommend_uv(demo_model, ratings)['movieId']:
+    assert closest_rated(demo_model, ratings, movie_id) in ratings
+
+@pytest.mark.parametrize('current, star, expected', [
+  (None, 4, 4.0), (2.0, 4, 4.0), (4.0, 4, 3.5), (3.5, 4, None), (4.5, 4, 4.0), (1.0, 1, 0.5), (0.5, 1, None), (5.0, 3, 3.0)
+])
+def test_star_taps_cycle_full_half_clear(current, star, expected):
+  assert next_rating(current, star) == expected
+
+@pytest.mark.parametrize('title, expected', [
+  ('Matrix, The (1999)', ('The Matrix', '1999')),
+  ('Raiders of the Lost Ark (Indiana Jones and the Raiders of the Lost Ark) (1981)', ('Raiders of the Lost Ark', '1981')),
+  ('Amelie (Fabuleux destin d\'Amélie Poulain, Le) (2001)', ('Amelie', '2001')),
+  ('Heat (1995)', ('Heat', '1995')),
+  ('No year here', ('No year here', ''))
+])
+def test_nice_titles(title, expected):
+  assert nice(title) == expected

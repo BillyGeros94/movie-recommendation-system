@@ -76,9 +76,10 @@ movie-recommendation-system/
 │   ├── models/                  # Slim model artifacts, holding no user data
 │   └── requirements.txt
 ├── streamlit/
-│   ├── app.py                   # Streamlit app
+│   ├── app.py                   # Streamlit app: three pages
 │   ├── ui.py                    # The app's look: colours, type, layout
-│   ├── recommender.py           # Search and recommendation logic
+│   ├── recommender.py           # Search, recommendation and rating logic
+│   ├── assets/favicon.png       # Browser-tab icon
 │   ├── links.csv
 │   ├── requirements.txt
 │   └── uv_model_deploy.joblib   # Lightweight deploy artifact
@@ -260,7 +261,7 @@ POST /recommend/uv
 
 ## Streamlit App
 
-An interactive app built on the hybrid runs on Streamlit Cloud. Users search for movies the model knows, rate at least 5, and receive 10 personalised recommendations, each with the rating the model predicts they would give it. The ratings are turned into a temporary user as described under [New users](#new-users), so no retraining or stored history is involved. The deployed artifact is a lightweight dict of plain arrays: Q, the item biases, the fold-in setting, the candidate movies, the EASE weights, and the movie IDs and titles.
+An interactive app built on the hybrid runs on Streamlit Cloud. Users rate films they have seen, from a list of the most rated films or by searching the ones the model knows, in half stars (a second tap on a star takes off half). After 5 ratings a page of 10 personalised recommendations opens. Each shows the rating the model predicts the user would give it, and the rated film whose factor profile (row of Q) is closest to it by cosine similarity. A third page explains how the picks are made. The ratings are turned into a temporary user as described under [New users](#new-users), so no retraining or stored history is involved. The deployed artifact is a lightweight dict of plain arrays: Q, the item biases, the fold-in setting, the candidate movies, the EASE weights, and the movie IDs and titles.
 
 **Run locally:**
 ```bash

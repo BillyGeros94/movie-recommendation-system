@@ -1,19 +1,19 @@
 [theme]
 font = "sans serif"
-baseRadius = "medium"
+baseRadius = "none"
 showSidebarBorder = false
 
 [theme.light]
-primaryColor = "#0b0b0b"
-backgroundColor = "#fbfbfa"
-secondaryBackgroundColor = "#f1f1ef"
-textColor = "#0b0b0b"
+primaryColor = "#D23A1A"
+backgroundColor = "#F5F5F4"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#0A0A0A"
 
 [theme.dark]
-primaryColor = "#ededea"
-backgroundColor = "#0d0d0d"
-secondaryBackgroundColor = "#1a1a19"
-textColor = "#ededea"
+primaryColor = "#FF5533"
+backgroundColor = "#080808"
+secondaryBackgroundColor = "#121212"
+textColor = "#F2F2F0"
 
 [client]
 toolbarMode = "minimal"
