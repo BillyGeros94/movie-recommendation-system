@@ -137,6 +137,18 @@ export class Recommender {
     return best;
   }
 
+  /** Quick rate: the films most often watched together with every film rated (low ratings too, since it is about
+   * having seen a film, not liking it), most likely first, rated films left out. Display only; not used for picks. */
+  likelySeen(ratedIds) {
+    const m = this.cand.length, rows = [];
+    for (const id of ratedIds) { const it = this.pos.get(id); if (it != null && this.slot[it] >= 0) rows.push(this.slot[it]); }
+    if (!rows.length) return [];
+    const scores = new Float64Array(m);
+    for (const s of rows) for (let j = 0, o = s * m; j < m; j++) scores[j] += this.E[o + j];
+    for (const s of rows) scores[s] = -Infinity;
+    return [...scores.keys()].filter((j) => scores[j] > 0).sort((a, c) => scores[c] - scores[a] || a - c).map((j) => this.meta.films[this.cand[j]][0]);
+  }
+
   /** Why this pick: the rated films whose profiles point most the same way as the pick (liked films first, as in
    * closest), best first, with the cosine similarity. Display only; it does not change the ranking. */
   explain(ratings, movieId, n = 3) {

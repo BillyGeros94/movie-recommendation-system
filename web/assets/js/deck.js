@@ -1,12 +1,32 @@
-// Quick rate: one film at a time from the most rated, full screen. Stars rate it (left half of a star = half),
+// Quick rate: one film at a time, well-known films first in a shuffled order, full screen. Stars rate it (left
+// half of a star = half),
 // "Haven't seen" moves on, Back undoes the last step. Keys: 1-5 rate, Shift+1-5 half, right arrow or 0 haven't seen,
 // left arrow back, Esc close. On a phone, swipe the card left for haven't seen.
 // One lock (busy) covers every step, so fast taps or held keys can never rate twice or skip a card unseen.
 import { $, MIN, calm, esc, markUnseen, meta, model, posterHTML, preloadPoster, ratings, setRating, skipped, unseen } from "./core.js";
 
-let m, box, cur = null, steps = [], busy = false, opener = null;
+let m, box, cur = null, steps = [], busy = false, opener = null, rec = null, dealt = 0, curPulled = false;
 const wait = (ms) => new Promise((r) => setTimeout(r, calm() ? 0 : ms));
-const pool = () => m.popular.filter((id) => !ratings.has(id) && !unseen.has(id) && !skipped.has(id));
+// The order for this visit: a shuffle weighted towards well-known films. Each film's place in the most-rated list is
+// scaled by random noise, (rank + 40) * e^(N(0,1)), and the deck follows that. The first ten cards come from around
+// the top 150 nine times in ten, yet the opening differs from visit to visit. Fixed for the page visit, so Back works.
+const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+let order;
+const shuffled = () => (order ??= m.popular.map((id, r) => [id, (r + 40) * Math.exp(gauss())]).sort((a, c) => a[1] - c[1]).map((x) => x[0]));
+const open = (id) => !ratings.has(id) && !unseen.has(id) && !skipped.has(id);
+const pool = () => shuffled().filter(open);
+
+// From 3 ratings, once the model is in, every other card is a film often watched with the ones rated: likely seen,
+// so fewer "Haven't seen" taps, while the shuffled cards in between keep the mix broad.
+const PULL_FROM = 3;
+// the model downloads from 2 ratings, as on the Rate page (usually already loading); the pull starts once it is in
+const ensureModel = () => { if (!rec && ratings.size >= 2) model().then((r) => { rec = r; }).catch(() => {}); };
+function nextCard() {
+  const pulled = rec && ratings.size >= PULL_FROM && dealt % 2 === 1
+    ? rec.likelySeen([...ratings.keys()]).find(open) : undefined;
+  if (pulled != null) return [pulled, true];
+  return [pool()[0], false];
+}
 const backdrop = () => document.querySelectorAll("body > header, body > .ticker, body > main, body > footer, body > .dock");
 
 function build() {
@@ -66,12 +86,12 @@ async function show(id, how) {
     meter();
     return;
   }
-  const f = m.byId.get(cur), r = ratings.get(cur) ?? 0;
+  const f = m.byId.get(cur), r = ratings.get(cur) ?? 0, rank = String((m.rank.get(cur) ?? 0) + 1).padStart(2, "0");
   let stars = "";
   for (let s = 1; s <= 5; s++) stars += `<button type="button" data-ds="${s}" aria-label="${s} star${s > 1 ? "s" : ""}">★</button>`;
   card.innerHTML = `${await posterHTML(cur, "deck-poster")}
     <div class="deck-body">
-      <p class="mono">Most rated · #${String((m.rank.get(cur) ?? 0) + 1).padStart(2, "0")} · ${f[2]}</p>
+      <p class="mono">${curPulled ? "Often watched with your films" : `Most rated · #${rank}`} · ${f[2]}</p>
       <h2 class="deck-tt" title="${esc(f[1])}">${esc(f[1])}</h2>
       <div class="deck-stars" role="group" aria-label="Rate ${esc(f[1])}">${stars}</div>
       <p class="mono deck-val"></p>
@@ -84,6 +104,7 @@ async function show(id, how) {
   meter();
   const next = pool().find((id) => id !== cur);
   if (next != null) preloadPoster(next);
+  if (rec && ratings.size >= PULL_FROM) { const p = rec.likelySeen([...ratings.keys()]).find((id) => open(id) && id !== cur); if (p != null) preloadPoster(p); }
 }
 
 // stars and the line under them: the rating, or a hover preview of one
@@ -108,7 +129,9 @@ const starValue = (b, e) => {
 async function leave(dir) {
   $(".deck-card", box).classList.add(dir);
   await wait(320);
-  await show(pool()[0], "in");
+  dealt++;
+  [cur, curPulled] = nextCard();
+  await show(cur, "in");
 }
 
 async function give(v) {
@@ -117,6 +140,7 @@ async function give(v) {
   try {
     steps.push({ id: cur, was: ratings.get(cur) ?? 0, unseen: false });
     setRating(cur, v);
+    ensureModel();
     paint(0);
     $(".deck-card", box).classList.add("rated");
     await wait(360);
@@ -140,6 +164,7 @@ async function back() {
   try {
     const s = steps.pop();
     if (s.unseen) markUnseen(s.id, false); else setRating(s.id, s.was);
+    curPulled = false;
     await show(s.id, "back");
   } finally { busy = false; }
 }
@@ -190,6 +215,10 @@ export async function openDeck(from) {
   opener = from ?? document.activeElement;
   steps = [];
   busy = false;
+  dealt = 0;
+  curPulled = false;
+  if (!ratings.size) order = undefined;  // nothing rated (first visit, or after Clear all): a fresh shuffle
+  ensureModel();
   await show(pool()[0], "in");
   backdrop().forEach((el) => { el.inert = true; });
   document.documentElement.classList.add("deck-on");
@@ -198,7 +227,6 @@ export async function openDeck(from) {
   document.addEventListener("keydown", onKey);
   history.pushState({ deck: 1 }, "");  // the phone's back button closes the deck instead of leaving the page
   addEventListener("popstate", onPop);
-  if (ratings.size >= 2) (window.requestIdleCallback ?? setTimeout)(() => model().catch(() => {}));
 }
 
 function onPop() { close(true); }
