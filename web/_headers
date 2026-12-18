@@ -15,3 +15,7 @@
 # The model changes only when it is retrained: a day in the browser, revalidated after
 /model/*
   Cache-Control: public, max-age=86400, must-revalidate
+
+# Link-preview images: redrawn only when the design or the wording changes
+/assets/share/*
+  Cache-Control: public, max-age=86400
