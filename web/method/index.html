@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Movie Recommender · How it works</title>
+<meta name="description" content="How the recommender works: matrix factorisation on 25.9 million ratings, an EASE shortlist, and a test on held-out ratings.">
+<meta name="theme-color" content="#080808" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f2ee" media="(prefers-color-scheme: light)">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/jbmono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/app.css">
+<script type="module" src="/assets/js/method.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark cut" aria-hidden="true">//</span>MOVIE RECOMMENDER</a>
+    <nav class="nav" aria-label="Pages">
+      <a href="/">Rate<span class="n" data-count></span></a><a href="/for-you/">For you</a><a href="/method/" aria-current="page">Method</a>
+    </nav>
+    <div class="tools">
+      <span class="status" data-state="idle"><i></i><span class="txt">Model</span><span class="bar"><b></b></span></span>
+      <button class="theme" type="button" aria-label="Theme"><i></i></button>
+    </div>
+  </div>
+</header>
+<div class="ticker" aria-hidden="true"><div class="run"></div></div>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="mono lbl sq">Method</p>
+    <h1 class="big"><span class="ln"><span>Fold in.</span></span><span class="ln"><span>Shortlist.</span></span><span class="ln"><span class="acc">Rank.</span></span></h1>
+    <p class="lede">The model learned taste from 81,612 MovieLens users. You are not one of them, so it places you among them from your ratings, then picks. Three steps, all on your device.</p>
+  </section>
+
+  <div class="sect"><h2>// Three steps</h2><p class="mono">Select a step</p></div>
+  <section class="dialwrap">
+    <ul class="steps" role="tablist" aria-label="Steps">
+      <li><button type="button" role="tab" aria-selected="true" data-k="0"><span class="mono">01</span>Fold in</button></li>
+      <li><button type="button" role="tab" aria-selected="false" data-k="1"><span class="mono">02</span>Shortlist</button></li>
+      <li><button type="button" role="tab" aria-selected="false" data-k="2"><span class="mono">03</span>Rank</button></li>
+    </ul>
+    <div class="dial" aria-hidden="true">
+      <svg viewBox="0 0 360 360">
+        <g class="ticks"></g>
+        <g class="glyph on" data-k="0">
+          <circle cx="180" cy="180" r="34" fill="var(--acc)"/>
+          <g fill="var(--ink)"><circle cx="112" cy="128" r="7"/><circle cx="250" cy="120" r="7"/><circle cx="246" cy="246" r="7"/><circle cx="118" cy="240" r="7"/><circle cx="180" cy="96" r="7"/></g>
+          <g stroke="var(--ghost)" stroke-dasharray="3 5"><path d="M112 128L180 180M250 120L180 180M246 246L180 180M118 240L180 180M180 96V180"/></g>
+        </g>
+        <g class="glyph" data-k="1">
+          <g fill="var(--dim)">
+            <rect x="96" y="104" width="12" height="12"/><rect x="120" y="104" width="12" height="12"/><rect x="144" y="104" width="12" height="12"/><rect x="168" y="104" width="12" height="12"/><rect x="192" y="104" width="12" height="12"/><rect x="216" y="104" width="12" height="12"/><rect x="240" y="104" width="12" height="12"/><rect x="264" y="104" width="12" height="12"/>
+            <rect x="96" y="128" width="12" height="12"/><rect x="144" y="128" width="12" height="12"/><rect x="192" y="128" width="12" height="12"/><rect x="240" y="128" width="12" height="12"/><rect x="264" y="128" width="12" height="12"/>
+          </g>
+          <path d="M96 156H276L204 214V262H156V214Z" fill="none" stroke="var(--ink)" stroke-width="2"/>
+          <g fill="var(--acc)"><rect x="168" y="226" width="10" height="10"/><rect x="182" y="226" width="10" height="10"/><rect x="168" y="242" width="10" height="10"/><rect x="182" y="242" width="10" height="10"/></g>
+        </g>
+        <g class="glyph" data-k="2">
+          <rect x="110" y="104" width="140" height="18" fill="var(--acc)"/>
+          <rect x="110" y="134" width="116" height="18" fill="var(--ink)"/>
+          <rect x="110" y="164" width="98" height="18" fill="var(--ink)"/>
+          <rect x="110" y="194" width="80" height="18" fill="var(--ghost)"/>
+          <rect x="110" y="224" width="62" height="18" fill="var(--ghost)"/>
+          <rect x="110" y="254" width="44" height="18" fill="var(--dim)"/>
+        </g>
+      </svg>
+    </div>
+    <div class="stepcopy"></div>
+  </section>
+
+  <div class="sect rv"><h2>// At a glance</h2><p class="mono">What you get</p></div>
+  <section class="nums rv">
+    <div><b data-to="11943" data-d="0">11,943</b><span>Films it can pick from, each rated by many people</span></div>
+    <div><b data-to="81612" data-d="0">81,612</b><span>People whose ratings taught it taste. Yours place you among them</span></div>
+    <div><b data-to="5" data-d="0" data-s="+">5+</b><span>Ratings to start. The more you rate, the better the picks</span></div>
+    <div><b data-to="10" data-d="0">10</b><span>Picks, each with the rating you are predicted to give it</span></div>
+  </section>
+
+  <section class="cards">
+    <div class="card cut rv"><span class="mono k">A</span><p class="mono">Your ten</p><h3>Reading a pick</h3>
+      <p>The number is the rating you are predicted to give the film, from 0.5 to 5. "Closest to" names the film you rated that it is most like; Why this? shows up to three.</p></div>
+    <div class="card cut hot rv"><span class="mono k">B</span><p class="mono">New users</p><h3>Beats a most-popular list</h3>
+      <p>Tested on people the model had never seen. From 20 of their ratings, its picks matched films they had actually rated almost twice as often as a list of the most popular films. Five ratings is the minimum; more help.</p></div>
+    <div class="card cut rv"><span class="mono k">C</span><p class="mono">Tips</p><h3>Getting better picks</h3>
+      <p>Rate films you disliked too: a low rating steers it away from similar films. Seen a pick? Rate it. Not for me removes a pick and the next best moves up.</p></div>
+  </section>
+
+  <div class="sect rv"><h2>// Runs on your device</h2><p class="mono">No server</p></div>
+  <section class="nums rv">
+    <div><b>10.5 MB</b><span>Model download, once per visit, while you rate</span></div>
+    <div><b>~4 ms</b><span>To rank all 11,943 films for your ratings</span></div>
+    <div><b>0</b><span>Ratings sent anywhere. They stay in this browser</span></div>
+    <div><b>300/300</b><span>Test users with the same ten as the Python model</span></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p class="mono">Ratings: MovieLens, GroupLens Research · Posters: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+    <p class="mono"><a href="https://github.com/BillyGeros94/movie-recommendation-system">Source on GitHub ↗</a></p>
+  </div>
+</footer>
+</body>
+</html>

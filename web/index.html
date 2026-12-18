@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Movie Recommender · Rate films, get ten picks</title>
+<meta name="description" content="Rate at least five films and get ten recommendations from a model trained on 25.9 million MovieLens ratings. Runs in your browser; your ratings stay on your device.">
+<meta name="theme-color" content="#080808" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f2ee" media="(prefers-color-scheme: light)">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/jbmono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/app.css">
+<link rel="stylesheet" href="/assets/css/deck.css">
+<script type="module" src="/assets/js/rate.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark cut" aria-hidden="true">//</span>MOVIE RECOMMENDER</a>
+    <nav class="nav" aria-label="Pages">
+      <a href="/" aria-current="page">Rate<span class="n" data-count></span></a><a href="/for-you/">For you</a><a href="/method/">Method</a>
+    </nav>
+    <div class="tools">
+      <span class="status" data-state="idle"><i></i><span class="txt">Model</span><span class="bar"><b></b></span></span>
+      <button class="theme" type="button" aria-label="Theme"><i></i></button>
+    </div>
+  </div>
+</header>
+<div class="ticker" aria-hidden="true"><div class="run"></div></div>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="hero-grid">
+      <div>
+        <p class="mono lbl sq">Film recommendations · MovieLens 32M</p>
+        <h1 class="big"><span class="ln"><span>Rate five</span></span><span class="ln"><span class="out">or more<i class="dot">.</i></span></span></h1>
+        <p class="lede">Rate at least five films you have seen and get ten recommendations, each with the rating you are predicted to give it. The more you rate, the better the picks. Tap a star once for whole stars, again for a half, a third time to clear. Quick rate shows one film at a time.</p>
+        <div class="cta">
+          <a class="btn solid cut go" href="/for-you/" aria-disabled="true">See your ten</a>
+          <button class="btn line quick" type="button">Quick rate</button>
+          <a class="btn line" href="/method/">How it works</a>
+        </div>
+      </div>
+      <div class="tray" aria-label="Your ratings">
+        <div class="count"><b>00</b><span class="mono cl">Rated · min 05</span></div>
+        <div class="slots">
+          <div class="slot"><span class="mono">01</span></div><div class="slot"><span class="mono">02</span></div>
+          <div class="slot"><span class="mono">03</span></div><div class="slot"><span class="mono">04</span></div>
+          <div class="slot"><span class="mono">05</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="rated" hidden><p class="mono">Rated</p></div>
+
+  <div class="search" role="search">
+    <label class="mono slash" for="q">Search</label>
+    <input id="q" type="search" placeholder="Title or year, e.g. Heat" autocomplete="off" spellcheck="false">
+    <kbd>/</kbd>
+    <button class="clear" type="button" hidden>Clear ×</button>
+  </div>
+
+  <div class="filters">
+    <p class="mono listhead">(01) Most rated</p>
+    <div class="seg" role="group" aria-label="Decade"></div>
+  </div>
+  <section class="list" aria-live="polite"></section>
+  <button class="more" type="button" hidden></button>
+</main>
+
+<div class="dock cut" aria-label="Progress">
+  <div class="segs"><i></i><i></i><i></i><i></i><i></i></div>
+  <span class="mono">0 / 5 rated</span>
+  <a href="/for-you/" aria-disabled="true">Your ten →</a>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p class="mono">Ratings: MovieLens, GroupLens Research · Posters: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+    <p class="mono"><a href="https://github.com/BillyGeros94/movie-recommendation-system">Source on GitHub ↗</a></p>
+  </div>
+</footer>
+</body>
+</html>

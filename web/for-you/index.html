@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Movie Recommender · Your ten</title>
+<meta name="description" content="Ten film recommendations for your ratings, each with a predicted rating and the film you rated that it is closest to.">
+<meta name="theme-color" content="#080808" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f2ee" media="(prefers-color-scheme: light)">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/jbmono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/app.css">
+<script type="module" src="/assets/js/foryou.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark cut" aria-hidden="true">//</span>MOVIE RECOMMENDER</a>
+    <nav class="nav" aria-label="Pages">
+      <a href="/">Rate<span class="n" data-count></span></a><a href="/for-you/" aria-current="page">For you</a><a href="/method/">Method</a>
+    </nav>
+    <div class="tools">
+      <span class="status" data-state="idle"><i></i><span class="txt">Model</span><span class="bar"><b></b></span></span>
+      <button class="theme" type="button" aria-label="Theme"><i></i></button>
+    </div>
+  </div>
+</header>
+<div class="ticker" aria-hidden="true"><div class="run"></div></div>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="mono lbl sq based">Recommendations</p>
+    <h1 class="big"><span class="ln"><span>Your ten<i class="dot">.</i></span></span></h1>
+    <p class="lede intro"></p>
+    <div class="cta need" hidden>
+      <a class="btn solid cut" href="/">Rate films</a>
+      <a class="btn line" href="/method/">How it works</a>
+    </div>
+  </section>
+  <div class="picks" aria-live="polite"></div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p class="mono">Ratings: MovieLens, GroupLens Research · Posters: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+    <p class="mono"><a href="https://github.com/BillyGeros94/movie-recommendation-system">Source on GitHub ↗</a></p>
+  </div>
+</footer>
+</body>
+</html>

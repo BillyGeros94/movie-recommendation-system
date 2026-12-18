@@ -15,3 +15,17 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: pytest tests
+
+      # The browser app: its model files must be what src/export_web.py makes from the trained model, and its
+      # engine (web/assets/js/engine.js) must give every simulated user the same ten films as Python.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Web model files are up to date
+        run: |
+          python src/export_web.py
+          git diff --exit-code --stat -- web/model
+      - name: Browser engine matches Python
+        run: |
+          python tests/web_parity_fixtures.py "$RUNNER_TEMP/parity.json"
+          node tests/web_parity.mjs "$RUNNER_TEMP/parity.json"

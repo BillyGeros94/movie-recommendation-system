@@ -1,0 +1,37 @@
+name: posters
+
+# Looks up every film's TMDB poster path and commits web/data/posters.json for the browser app.
+# Runs on demand and once a month (paths change rarely). Needs the TMDB_API_KEY repository secret.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 3 * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: posters
+  cancel-in-progress: false
+
+jobs:
+  posters:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install requests==2.34.2
+      - name: Look up the poster paths
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: python src/fetch_posters.py
+      - name: Commit if they changed
+        run: |
+          git add web/data/posters.json
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Posters updated"
+          git push
