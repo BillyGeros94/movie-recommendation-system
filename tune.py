@@ -109,7 +109,7 @@ def tune_item_full(train, val, movies, n_users):
 
 def tune_fold_in(train, val, movies, n_epochs, uv_fit):
 
-  # Replays the demo: rebuild each user from their last 5 ratings and predict their validation ratings
+  # Replays the app: rebuild each user from their last 5 ratings and predict their validation ratings
   model = UVDecomposition()
   model.fit(train, movies, n_epochs=n_epochs, **uv_fit)
   train_groups = dict(tuple(train.groupby('userId')))

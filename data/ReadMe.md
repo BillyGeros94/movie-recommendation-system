@@ -86,7 +86,7 @@ This is `ml-latest`, generated on July 20, 2023. GroupLens describes it as a dev
 
 ## License and Citation
 
-The data belongs to GroupLens Research and is not covered by this repository's MIT license. Its terms apply to the data and to files derived from it, including `streamlit/links.csv` and the model artifacts in `api/models/` and `streamlit/`. In summary:
+The data belongs to GroupLens Research and is not covered by this repository's MIT license. Its terms apply to the data and to files derived from it, including `models/links.csv` and the model files in `api/models/`, `models/` and `web/model/`. In summary:
 
 - Do not state or imply endorsement by the University of Minnesota or GroupLens.
 - Acknowledge the data set in publications.

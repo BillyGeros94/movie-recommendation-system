@@ -1,4 +1,4 @@
-"""Export the deployed hybrid model for the browser app in web/.
+"""Export the trained hybrid (models/hybrid.joblib) for the browser app in web/.
 
 The app runs the same maths as src/fold_in.py in JavaScript (web/assets/js/engine.js), so nothing runs on a server.
 Writes to web/model/:
@@ -65,8 +65,8 @@ def build_meta(model: dict, links: pd.DataFrame) -> dict:
 
 
 def main():
-    model = joblib.load(ROOT / "streamlit" / "uv_model_deploy.joblib")
-    links = pd.read_csv(ROOT / "streamlit" / "links.csv")
+    model = joblib.load(ROOT / "models" / "hybrid.joblib")
+    links = pd.read_csv(ROOT / "models" / "links.csv")
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "meta.json").write_text(json.dumps(build_meta(model, links), ensure_ascii=False, separators=(",", ":")),
                                    encoding="utf-8", newline="\n")

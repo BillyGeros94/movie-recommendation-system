@@ -1,4 +1,4 @@
-"""Train every model, evaluate it, and write the artifacts the API and demo load.
+"""Train every model, evaluate it, and write the artifacts the API and the web app are built from.
 
   python train.py                        # everything, on a fixed sample of test users
   python train.py --models uv item       # selected models only
@@ -32,7 +32,7 @@ from user_model import UserBasedCF
 from uv_model import UVDecomposition
 
 API_MODELS = ROOT / 'api' / 'models'
-DEMO_MODEL = ROOT / 'streamlit' / 'uv_model_deploy.joblib'
+HYBRID_MODEL = ROOT / 'models' / 'hybrid.joblib'
 METRICS_FILE = ROOT / 'results' / 'metrics.json'
 
 MODEL_NAMES = ['random', 'popularity', 'item_mean', 'bias', 'content', 'item', 'uv', 'user']
@@ -80,7 +80,8 @@ def save_artifacts(name, model):
   if name in ('content', 'item', 'uv'):
     joblib.dump(model.for_serving(), API_MODELS / f'{name}.joblib', compress=3)
 
-  # The demo artifact is plain arrays, so it needs neither this package's classes nor scipy
+  # The web app's model is plain arrays, so reading it needs neither this package's classes nor scipy.
+  # src/export_web.py turns it into the files the browser loads
   if name == 'uv':
     joblib.dump({
       'Q': model.Q,
@@ -93,11 +94,11 @@ def save_artifacts(name, model):
       'liked_rating': model.liked_rating,
       'movie_ids': model.movie_ids,
       'titles': np.array([model.titles[int(m)] for m in model.movie_ids], dtype=object)
-    }, DEMO_MODEL, compress=3)
+    }, HYBRID_MODEL, compress=3)
 
 def fold_in_evaluation(model, train, test, users, n_ratings=5, n=10, threshold=3.5):
 
-  # Replays the demo: each user arrives with only their last few training ratings
+  # Replays the app: each user arrives with only their last few training ratings
   movie_idx = model.movie_idx
   squared_errors, item_only_errors = [], []
   precisions = {'UV': [], 'Hybrid': [], 'Popularity': [], 'EASE': []}
@@ -120,7 +121,7 @@ def fold_in_evaluation(model, train, test, users, n_ratings=5, n=10, threshold=3
     item_only = np.clip(model.global_mean + model.b_i[targets], 0.5, 5.0)
     item_only_errors.append((item_only - held_out['rating'].values) ** 2)
 
-    # Choose the lists as the demo does. A new user has only rated these few movies
+    # Choose the lists as the app does. A new user has only rated these few movies
     values = recent['rating'].values
     popular = popularity.copy()
     popular[rated] = -np.inf

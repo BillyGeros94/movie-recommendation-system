@@ -14,7 +14,7 @@ import joblib
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / "streamlit"), str(ROOT / "src")]
+sys.path.insert(0, str(ROOT / "src"))
 from recommender import closest_rated, recommend_uv  # noqa: E402
 
 USERS = 300
@@ -39,7 +39,7 @@ def simulated_users(model, rng):
 
 
 def main():
-    model = joblib.load(ROOT / "streamlit" / "uv_model_deploy.joblib")
+    model = joblib.load(ROOT / "models" / "hybrid.joblib")
     model["ease_weights"] = np.asarray(model["ease_weights"]).astype(np.float16).astype(np.float32)
     users = simulated_users(model, np.random.default_rng(11))
     expected = []

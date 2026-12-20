@@ -1,23 +1,15 @@
-from pathlib import Path
-import re
-import sys
-
+"""Ten films for someone new, from the hybrid in models/hybrid.joblib. The site runs the same steps in the browser
+(web/assets/js/engine.js); tests/web_parity.mjs checks that both give the same films."""
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'src'))
 from fold_in import fold_in_user, rank_hybrid, score_new_user
 
 MIN_RATINGS = 5
 
-def search_movies(movies_df: pd.DataFrame, query: str) -> pd.DataFrame:
-
-    # Plain-text match, so brackets and other symbols in a query are safe
-    return movies_df[movies_df['title'].str.contains(query, case=False, na=False, regex=False)]
-
 def recommend_uv(model: dict, ratings: dict, n: int = 10) -> pd.DataFrame:
 
-    # Ratings are keyed by movieId. Every searchable movie is in the model
+    # Ratings are keyed by movieId. Ratings of movies outside the model are ignored
     movie_ids = np.asarray(model['movie_ids'])
     positions = {int(m): i for i, m in enumerate(movie_ids)}
     rated = {int(m): r for m, r in ratings.items() if int(m) in positions}
@@ -56,26 +48,3 @@ def closest_rated(model: dict, ratings: dict, movie_id) -> int:
     norms = np.linalg.norm(others, axis=1) * np.linalg.norm(target)
     similarity = others @ target / np.where(norms == 0, 1, norms)
     return liked[int(np.argmax(similarity))]
-
-def next_rating(current, star: int):
-
-    # Tapping a star gives that many stars; tapping it again takes off half; a third tap clears the rating
-    if current == star:
-        return star - 0.5
-    if current == star - 0.5:
-        return None
-    return float(star)
-
-def nice(title: str) -> tuple[str, str]:
-
-    # MovieLens titles as people write them: "Matrix, The (1999)" -> ("The Matrix", "1999"),
-    # without the alternative titles in brackets
-    m = re.match(r'^(.*?)\s*\((\d{4})\)\s*$', title)
-    if not m:
-        return title.strip(), ''
-    name, year = m.groups()
-    name = re.sub(r'\s*\([^)]*\)', '', name).strip()
-    article = re.match(r'^(.*), (The|A|An)$', name)
-    if article:
-        name = f'{article[2]} {article[1]}'
-    return name, year

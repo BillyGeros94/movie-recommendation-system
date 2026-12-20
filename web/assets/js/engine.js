@@ -1,4 +1,4 @@
-// The hybrid recommender in the browser: a line-by-line port of src/fold_in.py and streamlit/recommender.py.
+// The hybrid recommender in the browser: a line-by-line port of src/fold_in.py and src/recommender.py.
 // EASE picks a shortlist of likely watches from the films rated 3.5 or more; the UV fold-in ranks it by taste.
 // All sums run in 64-bit floats like NumPy's, so the lists match Python's (tests/web_parity.mjs checks this on every push).
 

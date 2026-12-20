@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'api'), str(ROOT / 'streamlit')]
+sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'api')]
 
 @pytest.fixture(scope='session')
 def movies():

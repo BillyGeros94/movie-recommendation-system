@@ -23,6 +23,6 @@ SOFTWARE.
 ---
 
 This license covers the source code only. The MovieLens data, and files derived
-from it (streamlit/links.csv and the model artifacts), are distributed under the
+from it (models/links.csv and the model files), are distributed under the
 MovieLens license terms, including its ban on commercial use without permission.
 See data/ReadMe.md.

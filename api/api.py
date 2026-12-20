@@ -40,7 +40,7 @@ class RatedMovie(BaseModel):
   movieId: int
   rating: float = Field(ge=0.5, le=5.0)
 
-# The hybrid was evaluated with 5 and 20 ratings, and the demo asks for at least 5, so fewer is refused
+# The hybrid was evaluated with 5 and 20 ratings, and the app asks for at least 5, so fewer is refused
 MIN_UV_RATINGS = 5
 
 class UVRequest(BaseModel):

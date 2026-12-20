@@ -176,4 +176,3 @@ pyrightconfig.json
 data/ml-latest/
 data/*.zip
 data/split.pkl
-.streamlit/secrets.toml
