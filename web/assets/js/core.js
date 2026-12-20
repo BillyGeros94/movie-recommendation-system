@@ -1,6 +1,6 @@
 // Shared by every page: theme, the ratings (kept in this browser only), the film list, the model download with its
 // status in the top bar, posters, the star control, the fact ticker, the phone dock and small effects.
-import { loadRecommender } from "./engine.js";
+import { download, loadRecommender } from "./engine.js";
 
 export const MIN = 5;
 const KEY = "rec.ratings", SKIP = "rec.skip", UNSEEN = "rec.unseen";
@@ -10,7 +10,10 @@ export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", 
 
 /* ---------- theme: system, then dark, then light ---------- */
 const themeBtn = $(".theme");
+// the phone's browser bar follows the theme chosen here, not only the device's
+const bars = [...document.querySelectorAll('meta[name="theme-color"]')].map((el) => [el, el.content]);
 function setTheme(t) {
+  bars.forEach(([el, own]) => { el.content = t === "dark" ? "#080808" : t === "light" ? "#f3f2ee" : own; });
   if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
   try { t ? localStorage.setItem("theme", t) : localStorage.removeItem("theme"); } catch {}
   themeBtn?.setAttribute("aria-label", `Theme: ${t || "system"}`);
@@ -22,29 +25,43 @@ themeBtn?.addEventListener("click", () => {
 setTheme(document.documentElement.dataset.theme);
 
 /* ---------- ratings ---------- */
-const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-export const ratings = new Map(read(KEY, []));
-export const skipped = new Set(read(SKIP, []));
-export const unseen = new Set(read(UNSEEN, []));  // "Haven't seen" in Quick rate: not shown there again
+// Can this browser keep anything? (Some block storage: then the ratings travel between the pages in the link.)
+export const canSave = (() => { try { localStorage.setItem("rec.test", "1"); localStorage.removeItem("rec.test"); return true; } catch { return false; } })();
+// Saved values are checked on the way in, so a damaged entry is dropped instead of breaking the page
+const isId = (v) => Number.isInteger(v) && v > 0;
+const isRating = (v) => typeof v === "number" && v >= 0.5 && v <= 5 && Number.isInteger(v * 2);
+const list = (k) => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : []; } catch { return []; } };
+const savedRatings = () => new Map(list(KEY).filter((p) => Array.isArray(p) && isId(p[0]) && isRating(p[1])).map(([id, r]) => [id, r]));
+const savedIds = (k) => list(k).filter(isId);
+export const ratings = savedRatings();
+export const skipped = new Set(savedIds(SKIP));
+export const unseen = new Set(savedIds(UNSEEN));  // "Haven't seen" in Quick rate: not shown there again
+function load() {
+  ratings.clear(); skipped.clear(); unseen.clear();
+  savedRatings().forEach((r, id) => ratings.set(id, r));
+  savedIds(SKIP).forEach((id) => skipped.add(id)); savedIds(UNSEEN).forEach((id) => unseen.add(id));
+}
 const listeners = new Set();
 export const onChange = (fn) => listeners.add(fn);
+const changed = () => { listeners.forEach((fn) => fn()); updateCount(); };
 function save() {
-  try {
+  // a shared list is only being looked at: nothing is written over the visitor's own ratings
+  if (!sharedView) try {
     localStorage.setItem(KEY, JSON.stringify([...ratings])); localStorage.setItem(SKIP, JSON.stringify([...skipped]));
     localStorage.setItem(UNSEEN, JSON.stringify([...unseen]));
   } catch {}
-  listeners.forEach((fn) => fn());
-  updateCount();
+  changed();
 }
 // Another tab changed the ratings: take its copy, so this tab never writes back an older one
 addEventListener("storage", (e) => {
-  if (![KEY, SKIP, UNSEEN].includes(e.key)) return;
-  const fill = (target, k, d) => { target.clear(); for (const v of read(k, d)) Array.isArray(v) ? target.set(v[0], v[1]) : target.add(v); };
-  fill(ratings, KEY, []); fill(skipped, SKIP, []); fill(unseen, UNSEEN, []);
-  listeners.forEach((fn) => fn());
-  updateCount();
+  if (e.key !== null && ![KEY, SKIP, UNSEEN].includes(e.key)) return;
+  if (sharedView) return updateCount();
+  load();
+  changed();
 });
 // next_rating: tapping a star gives that many; again takes off half; a third tap clears
+const rateListeners = new Set();
+export const onRate = (fn) => rateListeners.add(fn);  // fn(id, the new rating or 0), after a tap on the stars
 export function rate(id, star) {
   const now = ratings.get(id);
   if (now === star) ratings.set(id, star - 0.5);
@@ -52,24 +69,66 @@ export function rate(id, star) {
   else ratings.set(id, star);
   skipped.delete(id);
   save();
+  rateListeners.forEach((fn) => fn(id, ratings.get(id) ?? 0));
 }
 export function setRating(id, v) { if (v) ratings.set(id, v); else ratings.delete(id); skipped.delete(id); unseen.delete(id); save(); }
 export function unrate(id) { ratings.delete(id); save(); }
-// Clear every rating at once; returns them so an Undo can put them back in the same order
-export function clearRatings() { const was = [...ratings]; ratings.clear(); save(); return was; }
-export function restoreRatings(was) { for (const [id, r] of was) if (!ratings.has(id)) ratings.set(id, r); save(); }
+// Clear every rating and every "Not for me" at once; returns them so an Undo can put them back in the same order
+export function clearRatings() {
+  const was = { ratings: [...ratings], skipped: [...skipped] };
+  ratings.clear(); skipped.clear(); save();
+  return was;
+}
+export function restoreRatings(was) {
+  for (const [id, r] of was.ratings) if (!ratings.has(id)) ratings.set(id, r);
+  for (const id of was.skipped) if (!ratings.has(id)) skipped.add(id);
+  save();
+}
 export function skip(id) { skipped.add(id); save(); }
+export function unskip(ids) { ids.forEach((id) => skipped.delete(id)); save(); }
 export function markUnseen(id, on = true) { on ? unseen.add(id) : unseen.delete(id); save(); }
 export function reset() { ratings.clear(); skipped.clear(); unseen.clear(); save(); }
 
-// A shared list arrives as #r=movieId-rating,... : load it, then tidy the address
-const shared = location.hash.match(/^#r=([\d.,-]+)$/);
+// A shared list arrives as #r=movieId-rating,...&x=skipped,... . A visitor with no ratings of their own starts from it.
+// Anyone else only looks at it: their own ratings stay as they are unless they choose "Use these ratings".
+// "&own" marks the visitor's own ratings, carried between the pages when the browser blocks storage.
+export let sharedView = false;
+const LINK = /^#r=([\d.,-]+)(?:&x=([\d,]+))?(&own)?$/;
+const ownCount = () => (sharedView ? savedRatings().size : ratings.size);
+const tidy = () => history.replaceState(null, "", location.pathname);
+const shared = location.hash.match(LINK);
 if (shared) {
-  const got = shared[1].split(",").map((p) => p.split("-").map(Number)).filter(([id, r]) => id > 0 && r >= 0.5 && r <= 5 && r * 2 === Math.round(r * 2));
-  if (got.length) { ratings.clear(); got.forEach(([id, r]) => ratings.set(id, r)); save(); queueMicrotask(() => toast(`${got.length} ratings loaded from the link`)); }
-  history.replaceState(null, "", location.pathname);
+  const got = new Map(shared[1].split(",").map((p) => p.split("-").map(Number)).filter(([id, r]) => isId(id) && isRating(r)));
+  const hide = (shared[2] ?? "").split(",").map(Number).filter((id) => isId(id) && !got.has(id));
+  const same = got.size === ratings.size && [...got].every(([id, r]) => ratings.get(id) === r);
+  if (!got.size || same) tidy();
+  else {
+    sharedView = ratings.size > 0 && !shared[3];
+    ratings.clear(); skipped.clear();
+    got.forEach((r, id) => ratings.set(id, r)); hide.forEach((id) => skipped.add(id));
+    if (!sharedView) { save(); tidy(); if (!shared[3]) queueMicrotask(() => toast(`${got.size} ratings loaded from the link`)); }
+  }
 }
-export const shareUrl = () => `${location.origin}/for-you/#r=${[...ratings].map(([id, r]) => `${id}-${r}`).join(",")}`;
+// a shared link opened while the page is already open changes only the part after #
+addEventListener("hashchange", () => { if (LINK.test(location.hash)) location.reload(); });
+export function leaveShared() { sharedView = false; load(); tidy(); changed(); }
+export function keepShared() {
+  const own = [KEY, SKIP].map((k) => localStorage.getItem(k));
+  sharedView = false; tidy(); save();
+  return () => { [KEY, SKIP].forEach((k, i) => (own[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, own[i]))); load(); changed(); };
+}
+const linkPart = () => `#r=${[...ratings].map(([id, r]) => `${id}-${r}`).join(",")}${skipped.size ? `&x=${[...skipped].join(",")}` : ""}`;
+export const shareUrl = () => `${location.origin}/for-you/${linkPart()}`;
+if (!canSave) {
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest?.('a[href^="/"]');
+    if (a && ratings.size) a.href = a.pathname + linkPart() + "&own";
+  }, true);
+  const p = document.createElement("p");
+  p.className = "mono notice";
+  p.textContent = "This browser blocks saved data. Your ratings last until you close or reload the page.";
+  $(".hero")?.append(p);
+}
 
 // Run an async redraw one at a time: calls that arrive while one is running fold into a single follow-up run,
 // so a slow earlier redraw can never land on top of a newer one.
@@ -84,15 +143,20 @@ export function serial(fn) {
 }
 
 /* ---------- the film list ---------- */
-let metaP;
-export const meta = () => (metaP ??= fetch("/model/meta.json").then((r) => r.json()).then((m) => {
+let metaP, films;
+export const meta = () => (metaP ??= download("/model/meta.json").then((b) => JSON.parse(new TextDecoder().decode(b))).then((m) => {
   m.byId = new Map(m.films.map((f) => [f[0], f]));
   m.popular = m.candidates.map((i) => m.films[i][0]);
   m.rank = new Map(m.popular.map((id, n) => [id, n]));
+  films = m.byId;
+  // a rating for a film the app does not have (an old or altered link) cannot count
+  const before = ratings.size;
+  for (const id of [...ratings.keys()]) if (!films.has(id)) ratings.delete(id);
+  if (ratings.size !== before) updateCount();
   return m;
-}));
+}).catch((e) => { metaP = null; throw e; }));  // so "Try again" really tries again
 let postersP;
-const posters = () => (postersP ??= fetch("/data/posters.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
+const posters = () => (postersP ??= download("/data/posters.json", { stall: 8000 }).then((b) => JSON.parse(new TextDecoder().decode(b))).catch(() => ({})));
 // Warm the browser cache for a poster that is about to be shown (the next Quick rate card)
 export async function preloadPoster(id) {
   const p = await posters();
@@ -104,10 +168,11 @@ const status = $(".status");
 let recP;
 export function model() {
   if (!recP) {
+    let failed = false;  // the other files may still be arriving after one has failed
     setStatus("loading", 0);
-    recP = meta().then((m) => loadRecommender(m, (got, total) => setStatus("loading", got / total)))
+    recP = meta().then((m) => loadRecommender(m, (got, total) => { if (!failed) setStatus("loading", got / total); }))
       .then((rec) => { setStatus("ready"); return rec; })
-      .catch((e) => { setStatus("error"); recP = null; throw e; });
+      .catch((e) => { failed = true; setStatus("error"); recP = null; throw e; });
   }
   return recP;
 }
@@ -115,18 +180,25 @@ function setStatus(state, p = 0) {
   if (!status) return;
   status.dataset.state = state;
   status.style.setProperty("--p", p);
+  document.querySelectorAll("[data-load]").forEach((el) => { el.textContent = state === "loading" ? `${Math.round(p * 100)}%` : ""; });
   $(".txt", status).textContent = { idle: "Model", loading: `Loading ${Math.round(p * 100)}%`, ready: "Model ready", error: "Model failed" }[state];
 }
 setStatus("idle");
 
 /* ---------- posters ---------- */
 const hue = (id) => (id * 47) % 360;
+const standIn = (id, f) => `<div class="ph" style="--h:${hue(id)}"><b>${esc(f[1])}</b><i>${f[2]}</i></div>`;
+// an image that fails to load gives way to the title card (images do not bubble errors, so listen on the way down)
+document.addEventListener("error", (e) => {
+  const box = e.target.tagName === "IMG" && e.target.closest(".poster[data-film]"), f = box && films?.get(+box.dataset.film);
+  if (f) box.innerHTML = standIn(f[0], f);
+}, true);
 export async function posterHTML(id, extra = "") {
   const [m, p] = await Promise.all([meta(), posters()]);
   const f = m.byId.get(id) ?? [id, "", "", 0];
   const inner = p[id] ? `<img src="https://image.tmdb.org/t/p/w342${esc(p[id])}" alt="" loading="lazy" decoding="async">`
-    : `<div class="ph" style="--h:${hue(id)}"><b>${esc(f[1])}</b><i>${f[2]}</i></div>`;
-  return `<div class="poster ${extra}">${inner}</div>`;
+    : standIn(id, f);
+  return `<div class="poster ${extra}" data-film="${id}">${inner}</div>`;
 }
 
 /* ---------- stars ---------- */
@@ -159,7 +231,7 @@ document.addEventListener("click", (e) => {
 
 /* ---------- counts: the nav badge and the phone dock ---------- */
 function updateCount() {
-  const n = ratings.size;
+  const n = ownCount();
   document.querySelectorAll("[data-count]").forEach((el) => { el.textContent = n ? String(n).padStart(2, "0") : ""; });
   const dock = $(".dock");
   if (dock) {
@@ -199,22 +271,34 @@ export function countUp(el, to, digits = 0, suffix = "") {
   requestAnimationFrame(step);
 }
 
+// The longest word sets the size of a film's title, so no word is ever split across two lines
+export const longest = (t) => Math.max(...t.split(/[\s-]+/).map((w) => w.length));
+
+// For screen readers: one short sentence about what changed, instead of a whole list read out again
+let live;
+export function say(text) {
+  if (!live) { live = document.createElement("div"); live.className = "sr"; live.setAttribute("role", "status"); document.body.append(live); }
+  setTimeout(() => { live.textContent = text; }, 60);
+}
+
 let toastT;
-// A short message at the bottom; with an action (e.g. Undo) it gets a button and stays longer
-export function toast(msg, action) {
+// A short message at the bottom; with actions (e.g. Undo) it gets buttons and stays longer
+export function toast(msg, ...actions) {
   let t = $(".toast");
   if (!t) { t = document.createElement("div"); t.className = "toast cut"; t.setAttribute("role", "status"); document.body.append(t); }
-  t.textContent = msg;
-  if (action) {
+  const text = document.createElement("span");
+  text.textContent = msg;
+  t.replaceChildren(text, ...actions.map((action) => {
     const b = document.createElement("button");
     b.type = "button";
     b.textContent = action.label;
     b.addEventListener("click", () => { clearTimeout(toastT); t.classList.remove("show"); action.run(); }, { once: true });
-    t.append(b);
-  }
+    return b;
+  }));
   requestAnimationFrame(() => t.classList.add("show"));
   clearTimeout(toastT);
-  toastT = setTimeout(() => t.classList.remove("show"), action ? 6000 : 2600);
+  const hide = () => { toastT = setTimeout(() => (t.matches(":hover, :focus-within") ? hide() : t.classList.remove("show")), actions.length ? 7000 : 2600); };
+  hide();
 }
 
 // Tween a number from one value to another (re-ranked scores glide instead of jumping)

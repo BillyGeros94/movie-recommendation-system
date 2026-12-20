@@ -47,9 +47,9 @@ html.deck-on, html.deck-on body { overflow: hidden; }
 .deck-card.peek .deck-tt, .deck-card.rated .deck-tt { color: var(--ink); }
 .deck-stars { display: flex; gap: 2px; flex: none; margin-top: clamp(4px, 1.5vh, 16px); }
 .deck-stars button { width: clamp(42px, 7.4vh, 56px); height: clamp(42px, 7.4vh, 56px); font-size: clamp(32px, 5.8vh, 46px); line-height: 1;
-  color: var(--dim); transition: color .12s, transform .2s var(--ease); }
+  color: var(--star); transition: color .12s, transform .2s var(--ease); }
 .deck-stars button.on { color: var(--acc); }
-.deck-stars button.half { background: linear-gradient(90deg, var(--acc) 50%, var(--dim) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.deck-stars button.half { background: linear-gradient(90deg, var(--acc) 50%, var(--star) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .deck-stars button:active { transform: scale(.88); }
 .deck-val { color: var(--ink2); flex: none; }
 .deck-unseen { flex: none; align-self: flex-start; color: var(--ink); border: 1px solid var(--line2); padding: 0 16px; height: 42px;
@@ -98,3 +98,7 @@ html.deck-on, html.deck-on body { overflow: hidden; }
   .deck-tt { -webkit-line-clamp: 3; }
 }
 @media (prefers-reduced-motion: reduce) { .deck-card.out-l, .deck-card.out-r { transform: none; } }
+@media (max-width: 345px) and (orientation: portrait) {
+  .deck-body > .mono:first-child { font-size: 10px; white-space: normal; }
+  .deck-tt { font-size: calc(22px * (.4 + var(--fit, 1) * .6)); -webkit-line-clamp: 4; }
+}

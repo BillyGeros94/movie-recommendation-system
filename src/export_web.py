@@ -21,16 +21,26 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "web" / "model"
 
 
+# The 35 films whose MovieLens title has no year, by MovieLens id (years from their TMDB pages; the six series TMDB no
+# longer lists as films have their first broadcast year)
+YEARS = {183837: 2018, 140956: 2018, 156605: 2016, 149334: 2016, 244178: 2022, 244172: 2022, 162414: 2016, 198151: 2022,
+         171495: 1980, 267456: 2022, 220380: 2021, 197651: 2019, 221576: 2020, 198157: 2019, 198145: 2019, 165699: 2019,
+         212373: 2020, 171749: 2006, 176601: 2011, 204692: 2019, 147250: 1980, 167570: 2016, 169656: 2017, 233953: 2021,
+         182723: 2014, 170745: 2017, 218867: 2020, 183855: 2018, 225776: 2021, 261809: 2022, 221548: 2020, 204690: 2019,
+         189577: 2018, 195209: 2019, 190017: 2018}
+ARTICLES = "The|A|An|Das|Der|Die|La|Le|Les|L'|El|Los|Las|Il|I"
+
+
 def nice(title: str) -> tuple[str, str]:
-    """MovieLens titles as people write them: "Matrix, The (1999)" -> ("The Matrix", "1999")."""
+    """MovieLens titles as people write them: "Matrix, The (1999)" -> ("The Matrix", "1999"), "Boot, Das" -> "Das Boot"."""
     m = re.match(r"^(.*?)\s*\((\d{4})\)\s*$", title)
-    if not m:
-        return title.strip(), ""
-    name, year = m.groups()
+    name, year = m.groups() if m else (title, "")
     name = re.sub(r"\s*\([^)]*\)", "", name).strip()
-    article = re.match(r"^(.*), (The|A|An)$", name)
+    if "(" not in name:
+        name = name.rstrip(") ")  # one title has a stray bracket: "Babies (Bébé(s)) (2010)"
+    article = re.match(rf"^(.*), ({ARTICLES})$", name)
     if article:
-        name = f"{article[2]} {article[1]}"
+        name = f"{article[2]}{'' if article[2].endswith(chr(39)) else ' '}{article[1]}"
     return name, year
 
 
@@ -39,6 +49,7 @@ def build_meta(model: dict, links: pd.DataFrame) -> dict:
     films = []
     for movie_id, title in zip(np.asarray(model["movie_ids"]).tolist(), np.asarray(model["titles"]).tolist()):
         name, year = nice(title)
+        year = year or str(YEARS.get(int(movie_id), ""))
         t = tmdb.get(int(movie_id))
         films.append([int(movie_id), name, year, int(t) if t is not None and not pd.isna(t) else 0])
     return {

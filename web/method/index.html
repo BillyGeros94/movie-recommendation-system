@@ -53,9 +53,9 @@
   <div class="sect"><h2>// Three steps</h2><p class="mono">Select a step</p></div>
   <section class="dialwrap">
     <ul class="steps" role="tablist" aria-label="Steps">
-      <li><button type="button" role="tab" aria-selected="true" data-k="0"><span class="mono">01</span>Fold in</button></li>
-      <li><button type="button" role="tab" aria-selected="false" data-k="1"><span class="mono">02</span>Shortlist</button></li>
-      <li><button type="button" role="tab" aria-selected="false" data-k="2"><span class="mono">03</span>Rank</button></li>
+      <li><button type="button" role="tab" aria-selected="true" aria-controls="step" data-k="0"><span class="mono">01</span>Fold in</button></li>
+      <li><button type="button" role="tab" aria-selected="false" aria-controls="step" data-k="1"><span class="mono">02</span>Shortlist</button></li>
+      <li><button type="button" role="tab" aria-selected="false" aria-controls="step" data-k="2"><span class="mono">03</span>Rank</button></li>
     </ul>
     <div class="dial" aria-hidden="true">
       <svg viewBox="0 0 360 360">
@@ -83,12 +83,12 @@
         </g>
       </svg>
     </div>
-    <div class="stepcopy"></div>
+    <div class="stepcopy" id="step" role="tabpanel" aria-live="polite"></div>
   </section>
 
   <div class="sect rv"><h2>// At a glance</h2><p class="mono">What you get</p></div>
   <section class="nums rv">
-    <div><b data-to="11943" data-d="0">11,943</b><span>Films it can pick from, each rated by many people</span></div>
+    <div><b data-to="11943" data-d="0">11,943</b><span>Films you can rate, each rated by many people</span></div>
     <div><b data-to="81612" data-d="0">81,612</b><span>People whose ratings taught it taste. Yours place you among them</span></div>
     <div><b data-to="5" data-d="0" data-s="+">5+</b><span>Ratings to start. The more you rate, the better the picks</span></div>
     <div><b data-to="10" data-d="0">10</b><span>Picks, each with the rating you are predicted to give it</span></div>
@@ -106,9 +106,9 @@
   <div class="sect rv"><h2>// Runs on your device</h2><p class="mono">No server</p></div>
   <section class="nums rv">
     <div><b>10.5 MB</b><span>Model download, once per visit, while you rate</span></div>
-    <div><b>~4 ms</b><span>To rank all 11,943 films for your ratings</span></div>
-    <div><b>0</b><span>Ratings sent anywhere. They stay in this browser</span></div>
-    <div><b>300/300</b><span>Test users with the same ten as the Python model</span></div>
+    <div><b>&lt; 0.1 s</b><span>To work out your ten once the model is in</span></div>
+    <div><b>100%</b><span>Of your ratings stay in this browser. Nothing is sent</span></div>
+    <div><b>0</b><span>Accounts or sign-ups</span></div>
   </section>
 </main>
 

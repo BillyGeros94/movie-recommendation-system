@@ -79,14 +79,16 @@ export class Recommender {
     return scores;
   }
 
-  // ease_shortlist: the candidates most likely watched next, from the films liked (rated 3.5 or more)
-  shortlist(items, ratings) {
+  // ease_shortlist: the candidates most likely watched next, from the films liked (rated 3.5 or more). Films in
+  // `exclude` (skipped picks) give up their place to the next likely film, so the list never runs short.
+  shortlist(items, ratings, exclude = new Set()) {
     const m = this.cand.length, liked = [];
     items.forEach((it, n) => { if (ratings[n] >= this.meta.liked_rating && this.slot[it] >= 0) liked.push(this.slot[it]); });
     if (!liked.length) return null;
     const scores = new Float64Array(m);
     for (const s of liked) for (let j = 0, o = s * m; j < m; j++) scores[j] += this.E[o + j];
     for (const it of items) if (this.slot[it] >= 0) scores[this.slot[it]] = -Infinity;
+    for (const id of exclude) { const it = this.pos.get(id); if (it != null && this.slot[it] >= 0) scores[this.slot[it]] = -Infinity; }
     const order = [...scores.keys()].sort((a, c) => scores[c] - scores[a] || a - c);
     return order.slice(0, this.meta.shortlist_size).filter((j) => Number.isFinite(scores[j])).map((j) => this.cand[j]);
   }
@@ -104,7 +106,7 @@ export class Recommender {
     const rated = [...ratings].filter(([id]) => this.pos.has(id));
     const items = rated.map(([id]) => this.pos.get(id)), values = rated.map(([, r]) => r);
     let ranking = this.rankNewUser(items, values);
-    const short = this.shortlist(items, values);
+    const short = this.shortlist(items, values, exclude);
     if (short) {
       const s = new Float64Array(this.n).fill(-Infinity);
       for (const it of short) s[it] = ranking[it];
@@ -170,22 +172,42 @@ export class Recommender {
   }
 }
 
-/** Load the model files. onProgress(bytesLoaded, bytesTotal) reports the download. */
-export async function loadRecommender(meta, onProgress = () => {}) {
-  const files = ["q.f32", "bi.f32", "ease.f16"], sizes = [2388600, 47772, 8000000];
-  const total = sizes.reduce((a, c) => a + c), got = [0, 0, 0];
-  const buffers = await Promise.all(files.map(async (f, n) => {
-    const res = await fetch(`/model/${f}`);
-    if (!res.ok || !res.body) throw new Error(`model file ${f}: ${res.status}`);
+/** Download a file. Fails if nothing arrives for `stall` ms, so a dead connection is reported instead of hanging. */
+export async function download(url, { onBytes = () => {}, stall = 20000, cache = "default" } = {}) {
+  const stop = new AbortController();
+  let timer;
+  const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), stall); };
+  alive();
+  try {
+    const res = await fetch(url, { signal: stop.signal, cache });
+    if (!res.ok || !res.body) throw new Error(`${url}: ${res.status}`);
     const reader = res.body.getReader(), parts = [];
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
+      alive();
       parts.push(value);
-      got[n] += value.length;
-      onProgress(Math.min(total, got.reduce((a, c) => a + c)), total);
+      onBytes(value.length);
     }
-    return new Blob(parts).arrayBuffer();
+    return await new Blob(parts).arrayBuffer();
+  } finally { clearTimeout(timer); }
+}
+
+/** Load the model files. onProgress(bytesLoaded, bytesTotal) reports the download. A file that arrives with the wrong
+ * size (cut off, or a login page in its place) is fetched once more past the browser's cache, then counts as failed. */
+export async function loadRecommender(meta, onProgress = () => {}) {
+  const files = ["q.f32", "bi.f32", "ease.f16"], n = meta.films.length, c = meta.candidates.length, sizes = [n * meta.k * 4, n * 4, c * c * 2];
+  const total = sizes.reduce((a, c) => a + c), got = [0, 0, 0];
+  const buffers = await Promise.all(files.map(async (f, i) => {
+    for (const cache of ["default", "reload"]) {
+      got[i] = 0;
+      const buffer = await download(`/model/${f}`, { cache, onBytes: (b) => {
+        got[i] += b;
+        onProgress(Math.min(total, got.reduce((a, x) => a + x)), total);
+      } });
+      if (buffer.byteLength === sizes[i]) return buffer;
+    }
+    throw new Error(`model file ${f}: wrong size`);
   }));
   return new Recommender(meta, new Float32Array(buffers[0]), new Float32Array(buffers[1]), decodeHalf(buffers[2]));
 }

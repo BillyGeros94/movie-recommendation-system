@@ -3,7 +3,7 @@
 // "Haven't seen" moves on, Back undoes the last step. Keys: 1-5 rate, Shift+1-5 half, right arrow or 0 haven't seen,
 // left arrow back, Esc close. On a phone, swipe the card left for haven't seen.
 // One lock (busy) covers every step, so fast taps or held keys can never rate twice or skip a card unseen.
-import { $, MIN, calm, esc, markUnseen, meta, model, posterHTML, preloadPoster, ratings, setRating, skipped, unseen } from "./core.js";
+import { $, MIN, calm, esc, markUnseen, meta, model, posterHTML, preloadPoster, ratings, say, setRating, skipped, unseen } from "./core.js";
 
 let m, box, cur = null, steps = [], busy = false, opener = null, rec = null, dealt = 0, curPulled = false;
 const wait = (ms) => new Promise((r) => setTimeout(r, calm() ? 0 : ms));
@@ -79,6 +79,8 @@ async function show(id, how) {
   const card = $(".deck-card", box);
   card.className = `deck-card cut ${how}`;
   card.style.transform = "";
+  // a keyboard user on the stars or on "Haven't seen" stays there on the next card
+  const on = card.contains(document.activeElement) ? document.activeElement : null, spot = on?.dataset.ds ? `[data-ds="${on.dataset.ds}"]` : on?.matches(".deck-unseen") ? ".deck-unseen" : null;
   const len = id == null ? 0 : (m.byId.get(id)?.[1] ?? "").length;
   card.style.setProperty("--fit", len <= 16 ? 1 : len <= 26 ? 0.9 : len <= 40 ? 0.8 : 0.72);
   if (cur == null) {
@@ -97,11 +99,13 @@ async function show(id, how) {
       <p class="mono deck-val"></p>
       <button class="deck-unseen mono" type="button">Haven't seen →</button>
     </div>`;
+  if (spot) $(spot, card).focus({ preventScroll: true });
   const img = $("img", card);
   if (img) img.loading = "eager";
   card.classList.toggle("rated", !!r);
   paint(0);
   meter();
+  say(`${f[1]}, ${f[2]}`);
   const next = pool().find((id) => id !== cur);
   if (next != null) preloadPoster(next);
   if (rec && ratings.size >= PULL_FROM) { const p = rec.likelySeen([...ratings.keys()]).find((id) => open(id) && id !== cur); if (p != null) preloadPoster(p); }
@@ -208,8 +212,13 @@ function onKey(e) {
 
 export const deckOpen = () => !!box?.classList.contains("open");
 
+let opening = false;
 export async function openDeck(from) {
-  if (deckOpen()) return;
+  if (deckOpen() || opening) return;
+  opening = true;
+  try { await start(from); } finally { opening = false; }
+}
+async function start(from) {
   m ??= await meta();
   if (!box) build();
   opener = from ?? document.activeElement;

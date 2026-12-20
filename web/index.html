@@ -44,11 +44,11 @@
 </header>
 <div class="ticker" aria-hidden="true"><div class="run"></div></div>
 
-<main class="wrap">
+<main class="wrap steady">
   <section class="hero">
     <div class="hero-grid">
       <div>
-        <p class="mono lbl sq">Film recommendations · MovieLens 32M</p>
+        <p class="mono lbl sq">Film recommendations · MovieLens</p>
         <h1 class="big"><span class="ln"><span>Rate five</span></span><span class="ln"><span class="out">or more<i class="dot">.</i></span></span></h1>
         <p class="lede">Rate at least five films you have seen and get ten recommendations, each with the rating you are predicted to give it. The more you rate, the better the picks. Tap a star once for whole stars, again for a half, a third time to clear. Quick rate shows one film at a time.</p>
         <div class="cta">
@@ -57,7 +57,7 @@
           <a class="btn line" href="/method/">How it works</a>
         </div>
       </div>
-      <div class="tray" aria-label="Your ratings">
+      <div class="tray" role="group" aria-label="Your ratings">
         <div class="count"><b>00</b><span class="mono cl">Rated · min 05</span></div>
         <div class="slots">
           <div class="slot"><span class="mono">01</span></div><div class="slot"><span class="mono">02</span></div>
@@ -81,11 +81,11 @@
     <p class="mono listhead">(01) Most rated</p>
     <div class="seg" role="group" aria-label="Decade"></div>
   </div>
-  <section class="list" aria-live="polite"></section>
+  <section class="list" aria-label="Films"></section>
   <button class="more" type="button" hidden></button>
 </main>
 
-<div class="dock cut" aria-label="Progress">
+<div class="dock cut" role="group" aria-label="Progress">
   <div class="segs"><i></i><i></i><i></i><i></i><i></i></div>
   <span class="mono">0 / 5 rated</span>
   <a href="/for-you/" aria-disabled="true">Your ten →</a>

@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Recommender, decodeHalf } from "../web/assets/js/engine.js";
+import { Recommender, decodeHalf, loadRecommender } from "../web/assets/js/engine.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const model = join(root, "web", "model");
@@ -33,3 +33,14 @@ users.forEach((pairs, u) => {
 const ms = (performance.now() - t0) / users.length;
 console.log(`${users.length - failed}/${users.length} users match Python | largest predicted-rating gap ${worst.toFixed(4)} | ${ms.toFixed(1)} ms a list`);
 if (failed) { console.error(`${failed} users differ from Python`); process.exit(1); }
+
+// "Not for me" must never run the list dry: skip the top pick 60 times and there are still ten, none of them skipped
+const taste = new Map(users[1]), skipped = new Set();
+for (let n = 0; n < 60; n++) skipped.add(rec.recommend(taste, 10, skipped)[0].movieId);
+const left = rec.recommend(taste, 10, skipped);
+if (left.length !== 10 || left.some((x) => skipped.has(x.movieId))) { console.error(`after 60 skips: ${left.length} picks`); process.exit(1); }
+
+// A model file that arrives cut off must fail, not give wrong predictions
+globalThis.fetch = async (url) => new Response(bytes(String(url).split("/").pop()).slice(0, 40000));
+if (await loadRecommender(meta).then(() => true, () => false)) { console.error("a cut-off model file was accepted"); process.exit(1); }
+console.log("skips and cut-off files handled");

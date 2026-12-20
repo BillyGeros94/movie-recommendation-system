@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="/assets/css/app.css">
 <script type="module" src="/assets/js/foryou.js"></script>
 </head>
-<body>
+<body class="filling">
 <header class="top">
   <div class="wrap">
     <a class="brand" href="/"><span class="mark cut" aria-hidden="true">//</span>MOVIE RECOMMENDER</a>
@@ -47,13 +47,14 @@
   <section class="hero">
     <p class="mono lbl sq based">Recommendations</p>
     <h1 class="big"><span class="ln"><span>Your ten<i class="dot">.</i></span></span></h1>
-    <p class="lede intro"></p>
+    <p class="lede intro">Best match first. The number is the rating you are predicted to give. Rate a pick you have seen, or skip it, and the list updates. The more you rate, the sharper it gets.</p>
     <div class="cta need" hidden>
       <a class="btn solid cut" href="/">Rate films</a>
       <a class="btn line" href="/method/">How it works</a>
     </div>
   </section>
-  <div class="picks" aria-live="polite"></div>
+  <div class="sharedbar" hidden></div>
+  <div class="picks"></div>
 </main>
 
 <footer class="foot">
