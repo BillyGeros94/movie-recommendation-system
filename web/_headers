@@ -1,8 +1,8 @@
-# Cloudflare Pages headers. Scripts, styles and fonts come only from this site; posters from TMDB's image server.
+# Cloudflare Pages headers. connect-src also holds our own visit counter, which uses no cookies. Scripts, styles and fonts come only from this site; posters from TMDB's image server.
 # The sha256 is the one-line inline script in every page's <head> that sets the saved theme before the first paint;
 # change that script and its hash must change too. style-src allows inline styles for per-element sizes and colours.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-V5qJba2Pfl34pHXr5tflSMB61vARUx4poZzLZG+ElkI='; style-src 'self' 'unsafe-inline'; img-src 'self' https://image.tmdb.org; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-V5qJba2Pfl34pHXr5tflSMB61vARUx4poZzLZG+ElkI='; style-src 'self' 'unsafe-inline'; img-src 'self' https://image.tmdb.org; font-src 'self'; connect-src 'self' https://site-analytics.billymatrix7.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()

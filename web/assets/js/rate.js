@@ -1,5 +1,5 @@
 // Rate: the most rated films (by decade, if chosen) or a title search; a star control on every row.
-import { $, MIN, clearRatings, esc, fly, longest, meta, model, onChange, paintStars, posterHTML, ratings, restoreRatings, say, serial, setRating, starsHTML, toast, unrate } from "./core.js";
+import { $, MIN, clearRatings, esc, fly, longest, meta, model, onChange, paintStars, posterHTML, ratings, restoreRatings, say, serial, setRating, starsHTML, toast, unrate, track } from "./core.js";
 import { deckOpen, openDeck } from "./deck.js";
 
 const STEP = 10, SEARCH_MAX = 12;
@@ -61,9 +61,11 @@ async function renderNow() {
   list.innerHTML = ids.length ? (await Promise.all(ids.map((id, n) => row(id, n + 1, n % STEP)))).join("")
     : `<div class="none"><p class="empty">No film matches “${esc(input.value.trim())}”</p>
       <p>The list covers ${m.films.length.toLocaleString("en-GB")} films released up to July 2023 that enough people have rated. Newer and lesser-known films are not in it.</p></div>`;
+  if (q && !ids.length && !missed) { missed = true; track("search found nothing"); }   // once a visit to the page; what was typed is not sent
   if (q) say(ids.length ? head.textContent.replace("(01) ", "") : `No film matches ${input.value.trim()}`);
 }
 
+let missed = false;
 const narrow = matchMedia("(max-width: 680px)");
 let unfolded = false;
 const paintTop = serial(paintTopNow);

@@ -59,11 +59,14 @@ addEventListener("storage", (e) => {
   load();
   changed();
 });
+// counts an action that matters (never which film): nothing happens when counting is off
+export const track = (name, ms) => window.track?.(name, ms);
 // next_rating: tapping a star gives that many; again takes off half; a third tap clears
 const rateListeners = new Set();
 export const onRate = (fn) => rateListeners.add(fn);  // fn(id, the new rating or 0), after a tap on the stars
 export function rate(id, star) {
   const now = ratings.get(id);
+  if (now === undefined) track("film rated");
   if (now === star) ratings.set(id, star - 0.5);
   else if (now === star - 0.5) ratings.delete(id);
   else ratings.set(id, star);
@@ -103,6 +106,7 @@ if (shared) {
   const same = got.size === ratings.size && [...got].every(([id, r]) => ratings.get(id) === r);
   if (!got.size || same) tidy();
   else {
+    if (!shared[3]) track("shared list opened");
     sharedView = ratings.size > 0 && !shared[3];
     ratings.clear(); skipped.clear();
     got.forEach((r, id) => ratings.set(id, r)); hide.forEach((id) => skipped.add(id));
@@ -168,11 +172,12 @@ const status = $(".status");
 let recP;
 export function model() {
   if (!recP) {
+    const t0 = performance.now();
     let failed = false;  // the other files may still be arriving after one has failed
     setStatus("loading", 0);
     recP = meta().then((m) => loadRecommender(m, (got, total) => { if (!failed) setStatus("loading", got / total); }))
-      .then((rec) => { setStatus("ready"); return rec; })
-      .catch((e) => { failed = true; setStatus("error"); recP = null; throw e; });
+      .then((rec) => { setStatus("ready"); track("model loaded", performance.now() - t0); return rec; })
+      .catch((e) => { failed = true; track("model did not load"); setStatus("error"); recP = null; throw e; });
   }
   return recP;
 }

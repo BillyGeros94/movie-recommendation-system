@@ -2,7 +2,7 @@
 // up; after that, rating a pick (seen it) or skipping it re-ranks the list and the rows glide to their new places.
 // "Why this?" opens the rated films whose profiles point the same way as the pick. The taste profile strip shows
 // the 50 numbers the model placed you with.
-import { $, MIN, calm, esc, keepShared, leaveShared, longest, meta, model, onChange, onRate, paintStars, posterHTML, ratings, reset, reveal, say, setRating, shareUrl, sharedView, skip, skipped, serial, starsHTML, toast, tween, unskip } from "./core.js";
+import { $, MIN, calm, esc, keepShared, leaveShared, longest, meta, model, onChange, onRate, paintStars, posterHTML, ratings, reset, reveal, say, setRating, shareUrl, sharedView, skip, skipped, serial, starsHTML, toast, tween, unskip, track } from "./core.js";
 
 const picks = $(".picks"), intro = $(".intro"), need = $(".need"), based = $(".based");
 let m, rec, last = [], dealt = false;
@@ -103,6 +103,7 @@ async function draw() {
   const on = picks.contains(document.activeElement) ? document.activeElement : null, art = on?.closest("article");
   const spot = art && [[...picks.querySelectorAll("article")].indexOf(art), on.dataset.star ? `[data-star="${on.dataset.star}"]` : on.dataset.why ? "[data-why]" : "[data-skip]"];
   last = list;
+  track("recommendations made", ms);
   const rest = await Promise.all(list.slice(1).map((r, i) => line(r, i + 2)));
   picks.innerHTML = (list.length ? await feature(list[0]) : `<div class="none"><p class="empty">No picks left</p><p>Rate more films, or bring back the ones you hid.</p></div>`) +
     (rest.length ? `<div class="sect"><h2>// The ${COUNT[list.length]}</h2><p class="mono">Ranked in ${ms < 1 ? "under 1" : ms.toFixed(0)} ms on this device</p></div>` : "") +
@@ -151,15 +152,16 @@ picks.addEventListener("click", async (e) => {
   if (w) {
     const id = +w.dataset.why, panel = document.getElementById(`why-${id}`), on = !open.has(id);
     on ? open.add(id) : open.delete(id);
+    if (on) track("asked why a film was picked");
     panel?.classList.toggle("open", on);
     w.setAttribute("aria-expanded", String(on));
     return;
   }
   const s = e.target.closest("[data-skip]");
-  if (s) { s.closest("article")?.classList.add("leave"); const id = +s.dataset.skip;
+  if (s) { s.closest("article")?.classList.add("leave"); const id = +s.dataset.skip; track("pick hidden");
     setTimeout(() => { skip(id); toast(`${name(id)} hidden`, { label: "Undo", run: () => unskip([id]) }); }, 300); }
   if (e.target.closest("[data-share]")) {
-    try { await navigator.clipboard.writeText(shareUrl()); toast("Link copied"); } catch {
+    try { await navigator.clipboard.writeText(shareUrl()); toast("Link copied"); track("list link copied"); } catch {
       // the browser refuses to copy: show the link, already selected
       let box = $(".linkbox", picks);
       if (!box) {

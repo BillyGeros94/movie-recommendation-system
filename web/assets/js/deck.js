@@ -3,7 +3,7 @@
 // "Haven't seen" moves on, Back undoes the last step. Keys: 1-5 rate, Shift+1-5 half, right arrow or 0 haven't seen,
 // left arrow back, Esc close. On a phone, swipe the card left for haven't seen.
 // One lock (busy) covers every step, so fast taps or held keys can never rate twice or skip a card unseen.
-import { $, MIN, calm, esc, markUnseen, meta, model, posterHTML, preloadPoster, ratings, say, setRating, skipped, unseen } from "./core.js";
+import { $, MIN, calm, esc, markUnseen, meta, model, posterHTML, preloadPoster, ratings, say, setRating, skipped, unseen, track } from "./core.js";
 
 let m, box, cur = null, steps = [], busy = false, opener = null, rec = null, dealt = 0, curPulled = false;
 const wait = (ms) => new Promise((r) => setTimeout(r, calm() ? 0 : ms));
@@ -143,6 +143,7 @@ async function give(v) {
   busy = true;
   try {
     steps.push({ id: cur, was: ratings.get(cur) ?? 0, unseen: false });
+    track("film rated in quick rate");
     setRating(cur, v);
     ensureModel();
     paint(0);
@@ -221,6 +222,7 @@ export async function openDeck(from) {
 async function start(from) {
   m ??= await meta();
   if (!box) build();
+  track("quick rate opened");
   opener = from ?? document.activeElement;
   steps = [];
   busy = false;
