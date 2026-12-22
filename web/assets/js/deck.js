@@ -1,7 +1,7 @@
 // Quick rate: one film at a time, well-known films first in a shuffled order, full screen. Stars rate it (left
 // half of a star = half),
 // "Haven't seen" moves on, Back undoes the last step. Keys: 1-5 rate, Shift+1-5 half, right arrow or 0 haven't seen,
-// left arrow back, Esc close. On a phone, swipe the card left for haven't seen.
+// left arrow back, Esc close. On a touch screen, swipe the card left for haven't seen, right for back.
 // One lock (busy) covers every step, so fast taps or held keys can never rate twice or skip a card unseen.
 import { $, MIN, calm, esc, markUnseen, meta, model, posterHTML, preloadPoster, ratings, say, setRating, skipped, unseen, track } from "./core.js";
 
@@ -46,12 +46,12 @@ function build() {
     <div class="deck-foot wrap">
       <button class="btn line deck-back" type="button">← Back</button>
       <p class="mono deck-keys">1–5 rate · Shift for half · → haven't seen · ← back</p>
-      <p class="mono deck-swipe">Swipe left: haven't seen</p>
+      <p class="mono deck-swipe"><span>← Haven't seen</span> <span>Back →</span></p>
       <a class="btn solid cut deck-go" href="/for-you/" aria-disabled="true">See your ten</a>
     </div>`;
   document.body.append(box);
   $(".deck-x", box).addEventListener("click", close);
-  $(".deck-back", box).addEventListener("click", back);
+  $(".deck-back", box).addEventListener("click", () => back());
   box.addEventListener("click", (e) => {
     const b = e.target.closest("[data-ds]");
     if (b) give(e.detail === 0 ? +b.dataset.ds : starValue(b, e));   // keyboard Enter/Space gives whole stars
@@ -163,42 +163,60 @@ async function pass() {
   } finally { busy = false; }
 }
 
-async function back() {
+async function back(out) {
   if (busy || !steps.length) return;
   busy = true;
   try {
     const s = steps.pop();
     if (s.unseen) markUnseen(s.id, false); else setRating(s.id, s.was);
     curPulled = false;
+    if (out) { $(".deck-card", box).classList.add(out); await wait(220); }   // swiped: the card goes the way of the finger
     await show(s.id, "back");
   } finally { busy = false; }
 }
 
-// phone: drag the card left past 90px for haven't seen; a shorter drag springs back
+// Touch: drag the card left for haven't seen, right for back. Far enough (90px) or a quick flick does it when the finger
+// lifts; anything less springs back. A label on the card says what letting go would do. A mouse never drags the card.
+const FAR = 90, FLICK = 0.3;                        // px, px per ms
 function swipe() {
-  let x0 = null, y0 = 0, dx = 0, card = null;
+  let id = null, x0 = 0, y0 = 0, t0 = 0, dx = 0, on = false, card = null, swallow = 0;
+  const go = () => Math.abs(dx) > FAR || (Math.abs(dx) > 40 && Math.abs(dx) / Math.max(1, performance.now() - t0) > FLICK);
+  const reset = () => {
+    id = null; on = false;
+    card?.classList.remove("drag", "will");
+    if (card) { card.style.transform = ""; delete card.dataset.to; }
+  };
   box.addEventListener("pointerdown", (e) => {
-    if (e.pointerType === "mouse" || busy || e.target.closest("button")) return;
+    if (e.pointerType === "mouse" || busy || cur == null || id != null) return;
     card = e.target.closest(".deck-card");
-    if (!card || cur == null) return;
-    x0 = e.clientX; y0 = e.clientY; dx = 0;
+    if (!card) return;
+    id = e.pointerId; x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); dx = 0; on = false;
   });
   box.addEventListener("pointermove", (e) => {
-    if (x0 == null) return;
-    if (!dx && Math.abs(e.clientY - y0) > Math.abs(e.clientX - x0) + 6) { x0 = null; return; }  // a vertical move is not a swipe
-    dx = Math.min(0, e.clientX - x0);
-    card.classList.add("drag");
+    if (e.pointerId !== id) return;
+    const mx = e.clientX - x0, my = e.clientY - y0;
+    if (!on) {
+      if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;           // still a tap, perhaps on a star
+      if (Math.abs(my) > Math.abs(mx)) { id = null; return; }       // a vertical move is not a swipe
+      on = true;
+      card.classList.add("drag");
+    }
+    dx = mx > 0 && !steps.length ? Math.min(28, mx * 0.2) : mx;     // nothing to go back to: the card holds
+    card.dataset.to = dx < 0 ? "Haven't seen" : steps.length ? "Back" : "First film";
+    card.classList.toggle("will", go());
     card.style.transform = `translateX(${dx}px) rotate(${dx / 30}deg)`;
   });
-  const end = () => {
-    if (x0 == null) return;
-    x0 = null;
-    card.classList.remove("drag");
-    card.style.transform = "";
-    if (dx < -90) pass();
-  };
-  box.addEventListener("pointerup", end);
-  box.addEventListener("pointercancel", end);
+  box.addEventListener("pointerup", (e) => {
+    if (e.pointerId !== id) return;
+    const swiped = on, done = on && go(), left = dx < 0;
+    reset();
+    if (swiped) swallow = performance.now();                         // the finger may lift on a star: that is not a rating
+    if (done) left ? pass() : back("out-b");
+  });
+  box.addEventListener("pointercancel", (e) => { if (e.pointerId === id) reset(); });   // interrupted: nothing happens
+  box.addEventListener("click", (e) => {
+    if (e.detail && performance.now() - swallow < 400) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
 }
 
 function onKey(e) {
