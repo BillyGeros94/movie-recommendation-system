@@ -78,7 +78,7 @@ Every figure is in [`results/metrics.json`](results/metrics.json).
 - **Split by time, per user.** Nobody's future ratings predict their past.
 - **Settings chosen on a validation split**, the last eighth of each user's training ratings. The test ratings were kept out, apart from the two hybrid settings above.
 - **Filtering until it settles.** Films and users with fewer than 100 ratings are removed in turn until none are left, which keeps 77% of the ratings.
-- **Built for a small machine.** Similarities are computed in blocks and matrices stay sparse, so the models trained in about 2 hours 15 minutes on a 2-core laptop with 4 GB of RAM.
+- **Careful with memory.** Similarities are computed in blocks and matrices stay sparse, so 26 million ratings fit on a free Google Colab instance, where the models were trained.
 
 ## Limits
 
