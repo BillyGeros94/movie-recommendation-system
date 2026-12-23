@@ -77,21 +77,30 @@ function meter() {
 async function show(id, how) {
   cur = id ?? null;
   const card = $(".deck-card", box);
-  card.className = `deck-card cut ${how}`;
-  card.style.transform = "";
+  // the new film goes in while the old card is out of sight; then it is put in place at once and only its entrance plays
+  const enter = () => {
+    card.style.transition = "none";
+    card.className = "deck-card cut";
+    card.style.transform = "";
+    void card.offsetWidth;
+    card.style.transition = "";
+    card.classList.add(how);
+  };
   // a keyboard user on the stars or on "Haven't seen" stays there on the next card
   const on = card.contains(document.activeElement) ? document.activeElement : null, spot = on?.dataset.ds ? `[data-ds="${on.dataset.ds}"]` : on?.matches(".deck-unseen") ? ".deck-unseen" : null;
   const len = id == null ? 0 : (m.byId.get(id)?.[1] ?? "").length;
   card.style.setProperty("--fit", len <= 16 ? 1 : len <= 26 ? 0.9 : len <= 40 ? 0.8 : 0.72);
   if (cur == null) {
     card.innerHTML = `<div class="deck-done"><p class="mono">That is every film in the list. See your ten, or search for more on the Rate page.</p></div>`;
+    enter();
     meter();
     return;
   }
   const f = m.byId.get(cur), r = ratings.get(cur) ?? 0, rank = String((m.rank.get(cur) ?? 0) + 1).padStart(2, "0");
   let stars = "";
   for (let s = 1; s <= 5; s++) stars += `<button type="button" data-ds="${s}" aria-label="${s} star${s > 1 ? "s" : ""}">★</button>`;
-  card.innerHTML = `${await posterHTML(cur, "deck-poster")}
+  const poster = await posterHTML(cur, "deck-poster").catch(() => "");      // no poster list: the card still comes
+  card.innerHTML = `${poster}
     <div class="deck-body">
       <p class="mono">${curPulled ? "Often watched with your films" : `Most rated · #${rank}`} · ${f[2]}</p>
       <h2 class="deck-tt" title="${esc(f[1])}">${esc(f[1])}</h2>
@@ -99,6 +108,7 @@ async function show(id, how) {
       <p class="mono deck-val"></p>
       <button class="deck-unseen mono" type="button">Haven't seen →</button>
     </div>`;
+  enter();
   if (spot) $(spot, card).focus({ preventScroll: true });
   const img = $("img", card);
   if (img) img.loading = "eager";
@@ -132,7 +142,7 @@ const starValue = (b, e) => {
 
 async function leave(dir) {
   $(".deck-card", box).classList.add(dir);
-  await wait(320);
+  await wait(240);
   dealt++;
   [cur, curPulled] = nextCard();
   await show(cur, "in");
@@ -175,47 +185,63 @@ async function back(out) {
   } finally { busy = false; }
 }
 
-// Touch: drag the card left for haven't seen, right for back. Far enough (90px) or a quick flick does it when the finger
-// lifts; anything less springs back. A label on the card says what letting go would do. A mouse never drags the card.
-const FAR = 90, FLICK = 0.3;                        // px, px per ms
+// Touch: drag the card left for haven't seen, right for back. Far enough or a quick flick does it when the finger lifts;
+// anything less springs back. A label on the card says what letting go would do. A mouse never drags the card.
+// Nothing scrolls in here, so the browser leaves every touch to us (touch-action in deck.css) and a thumb that starts
+// a little diagonally still swipes. A finger that lands during the last card's exit takes the next card as it arrives.
+const FAR = 80, FLICK = 0.3, EDGE = 40;             // px, px per ms, px
+let edge = null;                                    // the last touch that began at the side of the screen, see onPop
 function swipe() {
   let id = null, x0 = 0, y0 = 0, t0 = 0, dx = 0, on = false, card = null, swallow = 0;
-  const go = () => Math.abs(dx) > FAR || (Math.abs(dx) > 40 && Math.abs(dx) / Math.max(1, performance.now() - t0) > FLICK);
   const reset = () => {
     id = null; on = false;
-    card?.classList.remove("drag", "will");
-    if (card) { card.style.transform = ""; delete card.dataset.to; }
-  };
-  box.addEventListener("pointerdown", (e) => {
-    if (e.pointerType === "mouse" || busy || cur == null || id != null) return;
-    card = e.target.closest(".deck-card");
     if (!card) return;
-    id = e.pointerId; x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); dx = 0; on = false;
+    card.classList.remove("drag", "will");
+    card.style.transform = "";
+    delete card.dataset.to;
+  };
+  const from = (e) => { x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); dx = 0; };
+  box.addEventListener("pointerdown", (e) => {
+    edge = null;
+    if (e.pointerType === "mouse" || !e.isPrimary || !e.target.closest(".deck-stage")) return;
+    if (on) reset();
+    card = $(".deck-card", box);
+    id = e.pointerId; on = false;
+    from(e);
+    if (e.clientX < EDGE || e.clientX > innerWidth - EDGE) edge = { left: e.clientX < EDGE, at: performance.now() };
   });
   box.addEventListener("pointermove", (e) => {
     if (e.pointerId !== id) return;
+    if (busy || cur == null) return from(e);
     const mx = e.clientX - x0, my = e.clientY - y0;
     if (!on) {
-      if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;           // still a tap, perhaps on a star
-      if (Math.abs(my) > Math.abs(mx)) { id = null; return; }       // a vertical move is not a swipe
+      if (Math.abs(mx) < 8) return;                                 // still a tap, perhaps on a star
+      if (Math.abs(my) > 2 * Math.abs(mx)) return;                  // up or down so far: wait for a sideways move
       on = true;
+      x0 += Math.sign(mx) * 8;                                      // the card starts from the finger, without a jump
+      try { box.setPointerCapture(id); } catch { /* the finger is already gone */ }
+      card.classList.remove("in", "back");                          // its entrance is over: it must not play again
       card.classList.add("drag");
     }
-    dx = mx > 0 && !steps.length ? Math.min(28, mx * 0.2) : mx;     // nothing to go back to: the card holds
+    dx = e.clientX - x0;
+    if (dx > 0 && !steps.length) dx = Math.min(28, dx * 0.2);       // nothing to go back to: the card holds
     card.dataset.to = dx < 0 ? "Haven't seen" : steps.length ? "Back" : "First film";
-    card.classList.toggle("will", go());
+    card.classList.toggle("will", Math.abs(dx) > FAR);
     card.style.transform = `translateX(${dx}px) rotate(${dx / 30}deg)`;
   });
-  box.addEventListener("pointerup", (e) => {
+  const lift = (e) => {
     if (e.pointerId !== id) return;
-    const swiped = on, done = on && go(), left = dx < 0;
+    const swiped = on, far = Math.abs(dx) > FAR, flick = Math.abs(dx) > 30 && Math.abs(dx) / Math.max(1, performance.now() - t0) > FLICK;
+    const go = swiped && (far || (flick && e.type === "pointerup")), left = dx < 0;
     reset();
     if (swiped) swallow = performance.now();                         // the finger may lift on a star: that is not a rating
-    if (done) left ? pass() : back("out-b");
-  });
-  box.addEventListener("pointercancel", (e) => { if (e.pointerId === id) reset(); });   // interrupted: nothing happens
+    if (e.type === "pointerup") edge = null; else if (edge && go) edge.done = true;
+    if (go) left ? pass() : back("out-b");
+  };
+  box.addEventListener("pointerup", lift);
+  box.addEventListener("pointercancel", lift);                      // the system took the touch: only a swipe already far enough counts
   box.addEventListener("click", (e) => {
-    if (e.detail && performance.now() - swallow < 400) { e.preventDefault(); e.stopPropagation(); }
+    if (e.detail && performance.now() - swallow < 250) { e.preventDefault(); e.stopPropagation(); }
   }, true);
 }
 
@@ -258,7 +284,18 @@ async function start(from) {
   addEventListener("popstate", onPop);
 }
 
-function onPop() { close(true); }
+// The phone's back closes the deck. But many phones read a swipe from the very side of the screen as back: when the touch
+// that did it began on the card's side of the screen, it was meant for the card.
+function onPop() {
+  const side = edge && performance.now() - edge.at < 1200 ? edge : null;
+  edge = null;
+  if (side && cur != null && (side.done || !side.left || steps.length)) {
+    history.pushState({ deck: 1 }, "");
+    if (!side.done) side.left ? back("out-b") : pass();
+    return;
+  }
+  close(true);
+}
 
 function close(fromHistory = false) {
   if (!deckOpen()) return;
