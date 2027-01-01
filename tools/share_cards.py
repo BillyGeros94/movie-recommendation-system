@@ -56,7 +56,7 @@ def card(key, line1, line2, lede, deco):
     e = html.escape
     extra = ('<div class="grid">' + "<i></i>" * 10 + "</div>" if deco == "grid"
              else "<div class=\"matrix\">" + "".join("<i class=\"on\"></i>" if (n * 7) % 11 == 0 else "<i></i>" for n in range(48)) + "</div>")
-    return (f'<div class="card" id="{key}"><div class="top"><span><b>●</b> Movie recommender</span><span>movie-picks.pages.dev</span></div>'
+    return (f'<div class="card" id="{key}"><div class="top"><span><b>●</b> Movie recommender</span><span>movies.vasilisgerontatis.com</span></div>'
             f'<h1>{e(line1)}<br><em>{e(line2)}</em></h1>{extra}<p class="lede">{lede}</p></div>')
 
 

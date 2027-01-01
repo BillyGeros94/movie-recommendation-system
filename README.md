@@ -2,7 +2,7 @@
 
 Rate five films and get ten picks, each with the rating you are predicted to give it. The model was trained on 25.9 million MovieLens ratings and runs entirely in your browser.
 
-**[Open the app → movie-picks.pages.dev](https://movie-picks.pages.dev)**
+**[Open the app → movies.vasilisgerontatis.com](https://movies.vasilisgerontatis.com)**
 
 ![Ten recommendations for a visitor who has rated six films](docs/your-ten.png)
 
