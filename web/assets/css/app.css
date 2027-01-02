@@ -12,7 +12,7 @@
 :root {
   color-scheme: dark;
   --bg: #080808; --surface: #121212; --raise: #181818; --line: #1f1f1f; --line2: #2c2c2c;
-  --ink: #f2f2f0; --ink2: #a6a6a3; --muted: #8a8a87; --dim: #3a3a3a; --ghost: #6e6e6b; --star: #6c6c69;
+  --ink: #f2f2f0; --ink2: #a6a6a3; --muted: #8c8c89; --dim: #3a3a3a; --ghost: #6e6e6b; --star: #6c6c69;
   --acc: #ff5a44; --acc-t: #ff5a44; --acc-ink: #0a0a0a; --shadow: rgba(0, 0, 0, .55);
   --head: "Archivo", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
   --pad: 40px; --cut: 16px;
@@ -20,12 +20,12 @@
 }
 :root[data-theme="light"] { color-scheme: light;
   --bg: #f3f2ee; --surface: #ffffff; --raise: #e7e6e1; --line: #dbdad5; --line2: #bababa;
-  --ink: #0a0a0a; --ink2: #3c3c3a; --muted: #666664; --dim: #c8c8c6; --ghost: #8e8e8c; --star: #82827f;
-  --acc: #f04a33; --acc-t: #d63a24; --acc-ink: #0a0a0a; --shadow: rgba(0, 0, 0, .18); }
+  --ink: #0a0a0a; --ink2: #3c3c3a; --muted: #636361; --dim: #c8c8c6; --ghost: #8a8a88; --star: #82827f;
+  --acc: #f04a33; --acc-t: #c83521; --acc-ink: #0a0a0a; --shadow: rgba(0, 0, 0, .18); }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { color-scheme: light;
   --bg: #f3f2ee; --surface: #ffffff; --raise: #e7e6e1; --line: #dbdad5; --line2: #bababa;
-  --ink: #0a0a0a; --ink2: #3c3c3a; --muted: #666664; --dim: #c8c8c6; --ghost: #8e8e8c; --star: #82827f;
-  --acc: #f04a33; --acc-t: #d63a24; --acc-ink: #0a0a0a; --shadow: rgba(0, 0, 0, .18); } }
+  --ink: #0a0a0a; --ink2: #3c3c3a; --muted: #636361; --dim: #c8c8c6; --ghost: #8a8a88; --star: #82827f;
+  --acc: #f04a33; --acc-t: #c83521; --acc-ink: #0a0a0a; --shadow: rgba(0, 0, 0, .18); } }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 90px; }
@@ -206,8 +206,8 @@ h1.big .out { color: transparent; -webkit-text-stroke: 1.5px var(--ink); }
 
 /* ---------- mobile bottom bar ---------- */
 .dock { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 40; display: none; align-items: center; gap: 14px;
-  padding: 10px 10px 10px 16px; background: var(--ink); color: var(--bg); --cut: 12px; transform: translateY(140%); transition: transform .5s var(--ease); }
-.dock.show { transform: none; }
+  padding: 10px 10px 10px 16px; background: var(--ink); color: var(--bg); --cut: 12px; transform: translateY(140%); visibility: hidden; transition: transform .5s var(--ease), visibility 0s .5s; }
+.dock.show { transform: none; visibility: visible; transition-delay: 0s; }
 .dock .segs { display: flex; gap: 3px; flex: 1; }
 .dock .segs i { height: 4px; flex: 1; background: color-mix(in srgb, var(--bg) 30%, transparent); }
 .dock .segs i.on { background: var(--acc); }
@@ -332,6 +332,8 @@ h1.big .out { color: transparent; -webkit-text-stroke: 1.5px var(--ink); }
 /* reveal on scroll */
 .rv { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .8s var(--ease); }
 .rv.seen { opacity: 1; transform: none; }
+.plain .rv { opacity: 1; transform: none; }        /* the page's script never came: the text is there all the same */
+@media (scripting: none) { .rv { opacity: 1; transform: none; } }
 
 @media (max-width: 1000px) {
   .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 36px; }
@@ -343,11 +345,14 @@ h1.big .out { color: transparent; -webkit-text-stroke: 1.5px var(--ink); }
   .nums > div:nth-child(2) { border-right: 0; } .nums > div:nth-child(3) { padding-left: 0; }
   .cards { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-width: 720px) { .status .txt { display: none; } }
 @media (max-width: 680px) {
   :root { --pad: 20px; }
-  .top .wrap { grid-template-columns: 1fr auto; height: auto; padding-top: 12px; padding-bottom: 10px; row-gap: 8px; }
+  .top .wrap { grid-template-columns: auto minmax(0, 1fr); height: auto; padding-top: 12px; padding-bottom: 10px; row-gap: 8px; }
   .nav { grid-column: 1 / -1; grid-row: 2; gap: 20px; }
-  .status .txt { display: none; }
+  .theme { flex: none; }
+  /* next to the name there is not always room for the loading bar: it gets shorter, and under 24 px it wraps out of sight and the dot stays alone */
+  .status { min-width: 0; height: 7px; flex-wrap: wrap; justify-content: flex-end; overflow: hidden; } .status .bar { flex: 1 1 24px; max-width: 46px; }
   .hero { padding: 36px 0 28px; }
   h1.big { font-size: 12.4vw; font-stretch: 108%; }
   .lede { font-size: 15px; margin-top: 20px; }
@@ -364,6 +369,7 @@ h1.big .out { color: transparent; -webkit-text-stroke: 1.5px var(--ink); }
   .stars button { width: 26px; height: 40px; font-size: 19px; }
   .row .stars { gap: 0; }
   .dock { display: flex; }
+  html:has(.dock.show) { scroll-padding-bottom: 84px; }        /* the Tab key never stops at something under the bar */
   body.has-dock .foot { padding-bottom: 90px; }
   .feature { grid-template-columns: 110px minmax(0, 1fr); --cut: 18px; }
   .feature .poster { aspect-ratio: auto; height: 100%; }
@@ -469,6 +475,8 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 100; pointer-even
 main { overflow-x: clip; }                /* tilted or flying posters never widen the page */
 .steady { overflow-anchor: none; }        /* rate.js keeps the tapped row in place itself, in every browser */
 .filling .picks { min-height: 100vh; }    /* the footer waits below the screen until the picks are in */
+html:not(.plain) .filling .foot { visibility: hidden; }    /* and shows once its place is known, so it never jumps into view */
+@media (scripting: none) { .filling .picks { min-height: 0; } html:not(.plain) .filling .foot { visibility: visible; } }
 .none { padding: 32px 0; border-bottom: 1px solid var(--line); }
 .none .empty { padding: 0; border: 0; overflow-wrap: anywhere; }
 .none p + p { color: var(--ink2); margin: 10px 0 0; max-width: 520px; }
@@ -504,3 +512,37 @@ main { overflow-x: clip; }                /* tilted or flying posters never wide
   .dock { gap: 10px; padding-left: 12px; } .dock .segs { min-width: 30px; }
 }
 @media (max-width: 300px) { .brand { font-size: 10.5px; } .brand .mark { width: 20px; height: 20px; } .tools { gap: 6px; } }
+
+/* ===================== Windows High Contrast: what is drawn with a background, or told apart by colour alone, takes the system's own colours ===================== */
+@media (forced-colors: active) {
+  .sq::before, .status i, .status .bar, .status .bar b, .theme i, .btn::after, .seg button[aria-pressed="true"]::before, .segs i, .bars i::before, .w-bar, .w-bar i,
+  .stars button, .deck-stars button, .brand .mark { forced-color-adjust: none; }
+  .status i, .status .bar, .segs i, .deck-meter .segs i, .bars i::before, .w-bar, .feature .w-bar { background: GrayText; }
+  .sq::before, .status[data-state="loading"] i, .status[data-state="ready"] i, .status .bar b, .seg button[aria-pressed="true"]::before, .dock .segs i.on, .deck-meter .segs i.on, .bars i.top::before,
+  .w-bar i, .feature .w-bar i, .brand .mark { background: Highlight; }
+  .brand .mark { color: HighlightText; }
+  .btn.solid::after, .btn.line::after { background: ButtonText; }
+  .theme i, :root[data-theme] .theme i { border-color: ButtonText; background: linear-gradient(90deg, ButtonText 50%, transparent 50%); }
+  :root[data-theme="light"] .theme i { background: transparent; }
+  :root[data-theme="dark"] .theme i { background: ButtonText; }
+  .stars button, .deck-stars button, .feature .stars button { color: GrayText; }
+  .stars button.on, .deck-stars button.on, .feature .stars button.on { color: Highlight; }
+  .stars button.half, .deck-stars button.half, .feature .stars button.half { background: linear-gradient(90deg, Highlight 50%, GrayText 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .btn.solid, .dock a { border: 1px solid ButtonText; }
+  .btn[aria-disabled="true"], .dock a[aria-disabled="true"] { forced-color-adjust: none; background: Canvas; color: GrayText; border-color: GrayText; }
+  .btn[aria-disabled="true"]::after { background: GrayText; }
+  .dock, .toast, .feature, .card.hot { border: 1px solid CanvasText; }
+}
+
+/* on paper and in a PDF everything is there, also what has not been scrolled to yet */
+@media print {
+  :root:root:root { color-scheme: light; print-color-adjust: exact; -webkit-print-color-adjust: exact;      /* ink on white paper, whatever the theme */
+    --bg: #ffffff; --surface: #ffffff; --raise: #e7e6e1; --line: #dbdad5; --line2: #bababa;
+    --ink: #0a0a0a; --ink2: #3c3c3a; --muted: #636361; --dim: #c8c8c6; --ghost: #8a8a88; --star: #82827f;
+    --acc: #f04a33; --acc-t: #c83521; --acc-ink: #0a0a0a; }
+  body::after, .dock, .toast, .why:not(.open) { display: none !important; }
+  .top { position: static; }
+  .rec, .row, .feature, .btn { break-inside: avoid; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .rv, h1.big .ln > span { opacity: 1 !important; transform: none !important; }
+}

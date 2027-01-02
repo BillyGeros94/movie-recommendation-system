@@ -21,7 +21,7 @@
 <meta name="twitter:image" content="https://movies.vasilisgerontatis.com/assets/share/method.png">
 <meta name="theme-color" content="#080808" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f3f2ee" media="(prefers-color-scheme: light)">
-<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}addEventListener("error",function(e){if(e.target.type=="module")document.documentElement.classList.add("plain")},true)</script>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/jbmono-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -47,16 +47,16 @@
 <main class="wrap">
   <section class="hero">
     <p class="mono lbl sq">Method</p>
-    <h1 class="big"><span class="ln"><span>Fold in.</span></span><span class="ln"><span>Shortlist.</span></span><span class="ln"><span class="acc">Rank.</span></span></h1>
+    <h1 class="big"><span class="ln"><span>Fold in.</span></span> <span class="ln"><span>Shortlist.</span></span> <span class="ln"><span class="acc">Rank.</span></span></h1>
     <p class="lede">The model learned taste from 81,612 MovieLens users. You are not one of them, so it places you among them from your ratings, then picks. Three steps, all on your device.</p>
   </section>
 
   <div class="sect"><h2>// Three steps</h2><p class="mono">Select a step</p></div>
   <section class="dialwrap">
     <ul class="steps" role="tablist" aria-label="Steps">
-      <li><button type="button" role="tab" aria-selected="true" aria-controls="step" data-k="0"><span class="mono">01</span>Fold in</button></li>
-      <li><button type="button" role="tab" aria-selected="false" aria-controls="step" data-k="1"><span class="mono">02</span>Shortlist</button></li>
-      <li><button type="button" role="tab" aria-selected="false" aria-controls="step" data-k="2"><span class="mono">03</span>Rank</button></li>
+      <li role="presentation"><button type="button" role="tab" aria-selected="true" aria-controls="step" data-k="0"><span class="mono">01</span>Fold in</button></li>
+      <li role="presentation"><button type="button" role="tab" aria-selected="false" aria-controls="step" data-k="1"><span class="mono">02</span>Shortlist</button></li>
+      <li role="presentation"><button type="button" role="tab" aria-selected="false" aria-controls="step" data-k="2"><span class="mono">03</span>Rank</button></li>
     </ul>
     <div class="dial" aria-hidden="true">
       <svg viewBox="0 0 360 360">

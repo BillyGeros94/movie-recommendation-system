@@ -24,6 +24,7 @@ function show(k) {
 }
 document.querySelector(".steps").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) show(+b.dataset.k); });
 document.querySelector(".steps").addEventListener("keydown", (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;   // Alt+← and the like are the browser's own ("back")
   const now = +document.querySelector('.steps [aria-selected="true"]').dataset.k;
   const k = e.key === "ArrowDown" || e.key === "ArrowRight" ? (now + 1) % 3 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? (now + 2) % 3 : -1;
   if (k >= 0) { e.preventDefault(); show(k); document.querySelector(`.steps [data-k="${k}"]`).focus(); }

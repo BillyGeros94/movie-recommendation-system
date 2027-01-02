@@ -52,7 +52,7 @@ html.deck-on, html.deck-on body { overflow: hidden; }
 .deck-body > .mono:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
 .deck-tt { margin: 0 0 auto; font-size: calc(clamp(26px, min(4.4vw, 6.8vh), 60px) * var(--fit, 1)); line-height: .94; font-weight: 900; font-stretch: 112%;
   letter-spacing: -.03em; text-transform: uppercase; color: transparent; -webkit-text-stroke: 1.5px var(--ink); transition: color .4s ease;
-  overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; padding-bottom: .04em; }
+  overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; padding-bottom: .01em; }   /* more would show the top of the line that is cut off */
 .deck-card.peek .deck-tt, .deck-card.rated .deck-tt { color: var(--ink); }
 .deck-stars { display: flex; gap: 2px; flex: none; margin-top: clamp(4px, 1.5vh, 16px); }
 .deck-stars button { width: clamp(42px, 7.4vh, 56px); height: clamp(42px, 7.4vh, 56px); font-size: clamp(32px, 5.8vh, 46px); line-height: 1;
@@ -105,6 +105,29 @@ html.deck-on, html.deck-on body { overflow: hidden; }
   .deck-stage { padding-top: 8px; padding-bottom: 8px; }
   .deck-unseen { height: 36px; }
   .deck-tt { -webkit-line-clamp: 3; }
+}
+/* a phone on its side: the words of the rating stand next to the stars, so a title of two or three lines has room */
+@media (max-height: 420px) and (orientation: landscape) {
+  .deck-body { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 6px 14px; padding-top: 12px; padding-bottom: 12px; }
+  .deck-body > .mono:first-child, .deck-tt, .deck-unseen { grid-column: 1 / -1; }
+  .deck-tt { align-self: start; }
+  .deck-stars { margin-top: 0; }
+  .deck-val { align-self: center; }
+  .deck-unseen { justify-self: start; }
+}
+/* very low or narrow windows (a small window, 400 % zoom): the whole window scrolls and the bar with Close stays */
+@media (max-height: 299px), (max-width: 500px) and (orientation: landscape) {
+  .deck { display: block; overflow-y: auto; }
+  .deck-top { position: sticky; top: 0; z-index: 4; background: var(--bg); }
+  .deck-stage, .deck-stage * { touch-action: pan-y; }
+  .deck-card { height: auto; max-height: none; }
+  .deck-poster { width: 96px; height: auto; align-self: start; }
+  .deck-tt { -webkit-line-clamp: 4; }
+}
+@media (max-width: 500px) and (orientation: landscape) {
+  .deck-top { gap: 12px; } .deck-top > .slash { display: none; }
+  .deck-card { grid-template-columns: minmax(0, 1fr); width: 100%; } .deck-body { display: flex; } .deck-val { align-self: auto; }
+  .deck-poster { width: auto; height: 120px; aspect-ratio: auto; } .deck-poster img { object-position: center 22%; }
 }
 /* the hint for the hand in use: keys with a mouse, swipes on a touch screen of any size */
 @media (pointer: coarse) { .deck-keys { display: none; } .deck-swipe { display: block; } }

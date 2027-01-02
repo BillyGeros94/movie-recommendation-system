@@ -144,7 +144,7 @@ $(".rated").addEventListener("click", async (e) => {
   }
   if (e.target.closest("[data-clear]")) {
     const was = clearRatings(), hid = was.skipped.length;
-    toast(`${was.ratings.length} ratings${hid ? ` and ${hid} hidden pick${hid > 1 ? "s" : ""}` : ""} cleared`, { label: "Undo", run: () => restoreRatings(was) });
+    toast(`${was.ratings.length} rating${was.ratings.length === 1 ? "" : "s"}${hid ? ` and ${hid} hidden pick${hid > 1 ? "s" : ""}` : ""} cleared`, { label: "Undo", run: () => restoreRatings(was) });
     input.focus({ preventScroll: true });
   }
 });

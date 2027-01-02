@@ -22,7 +22,8 @@ themeBtn?.addEventListener("click", () => {
   const order = [undefined, "dark", "light"], now = document.documentElement.dataset.theme;
   setTheme(order[(order.indexOf(now) + 1) % 3]);
 });
-setTheme(document.documentElement.dataset.theme);
+const kept = document.documentElement.dataset.theme;
+setTheme(["dark", "light"].includes(kept) ? kept : undefined);   // a damaged saved value: the device's theme
 
 /* ---------- ratings ---------- */
 // Can this browser keep anything? (Some block storage: then the ratings travel between the pages in the link.)
@@ -110,7 +111,7 @@ if (shared) {
     sharedView = ratings.size > 0 && !shared[3];
     ratings.clear(); skipped.clear();
     got.forEach((r, id) => ratings.set(id, r)); hide.forEach((id) => skipped.add(id));
-    if (!sharedView) { save(); tidy(); if (!shared[3]) queueMicrotask(() => toast(`${got.size} ratings loaded from the link`)); }
+    if (!sharedView) { save(); tidy(); if (!shared[3]) queueMicrotask(() => toast(`${got.size} rating${got.size === 1 ? "" : "s"} loaded from the link`)); }
   }
 }
 // a shared link opened while the page is already open changes only the part after #
@@ -160,7 +161,7 @@ export const meta = () => (metaP ??= download("/model/meta.json").then((b) => JS
   return m;
 }).catch((e) => { metaP = null; throw e; }));  // so "Try again" really tries again
 let postersP;
-const posters = () => (postersP ??= download("/data/posters.json", { stall: 8000 }).then((b) => JSON.parse(new TextDecoder().decode(b))).catch(() => ({})));
+const posters = () => (postersP ??= download("/data/posters.json", { stall: 8000 }).then((b) => JSON.parse(new TextDecoder().decode(b)) ?? {}).catch(() => ({})));
 // Warm the browser cache for a poster that is about to be shown (the next Quick rate card)
 export async function preloadPoster(id) {
   const p = await posters();
